@@ -101,7 +101,7 @@ The API engine will be running at `http://localhost:8000`.
 
 * **Student Team**:
   * **Fayzan Mahmood** (Registration No: CIIT/FA23-BCS-046)
-  * **Ifra Ahmed** (Registration No: CIIT/FA23-BCS-173)
+  * **Ifra Ahmed** (Registration No: CIIT/FA23-BCS-171)
 * **Supervised By**: **Ms. Maha Rasheed**
 * **Department**: Department of Computer Science, COMSATS University Islamabad (CUI)
 
