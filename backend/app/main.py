@@ -1,0 +1,21 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.api import integrations, workflows
+
+app = FastAPI(title="Droplet Workflow Engine API", version="0.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(workflows.router)
+app.include_router(integrations.router)
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "droplet-engine"}
