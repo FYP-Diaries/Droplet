@@ -40,7 +40,7 @@ venv.bak/
 *.sqlite
 *.sqlite3
 *.db
-supabase/.temp/
+**/supabase/.temp/
 
 # IDE & Editor Settings
 .vscode/*
@@ -54,5 +54,5 @@ supabase/.temp/
 
 # Project Scratch & Temp Artifacts
 temp/
-logs/
+/logs/
 *.log

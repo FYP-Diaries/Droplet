@@ -5,7 +5,19 @@ class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_ANON_KEY: str
     SUPABASE_SERVICE_ROLE_KEY: str
-    DEMO_USER_ID: str
+
+    # Only needed if the Supabase project still signs logins with the
+    # legacy shared secret (HS256). Projects on the newer signing keys
+    # (ES256/RS256) are checked against the public JWKS and need no secret.
+    SUPABASE_JWT_SECRET: str = ""
+
+    # Deprecated: kept only so the integrations routes keep working until
+    # they move to per-user logins. Workflow routes no longer use it.
+    DEMO_USER_ID: str = ""
+
+    # Workflow limits (Baseline v1: kept as settings, not hard-coded)
+    MAX_NODES_PER_WORKFLOW: int = 7
+    DAILY_RUN_LIMIT: int = 15
 
     # OAuth & App Integrations
     SLACK_CLIENT_ID: str = ""
@@ -24,6 +36,10 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def supabase_base_url(self) -> str:
+        return self.SUPABASE_URL.rstrip("/")
 
 
 settings = Settings()
