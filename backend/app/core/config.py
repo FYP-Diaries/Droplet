@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     # OAuth & App Integrations
     SLACK_CLIENT_ID: str = ""
     SLACK_CLIENT_SECRET: str = ""
+    # 12 Dec demo: every user posts through this one Slack bot token (lead's choice).
+    SLACK_BOT_TOKEN: str = ""
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     NOTION_CLIENT_ID: str = ""

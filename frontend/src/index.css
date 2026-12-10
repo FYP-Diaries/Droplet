@@ -129,9 +129,9 @@
  * Style mode (developer-only flag, set in src/lib/styleMode.js).
  * "press" pieces are things you press or move (buttons, nodes, landing cards).
  * "hold" pieces are things that hold content (panels, lists, inputs).
- *   mix   : press = retro, hold = flat   (the default)
+ *   mix   : press = retro, hold = flat
  *   retro : both retro
- *   flat  : both flat
+ *   flat  : both flat   (the default)
  */
 :root[data-style="retro"] {
   --hold-border: var(--press-border);

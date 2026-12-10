@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
       },
       () => supabase.auth.updateUser({ password }),
     )
-    if (ok) navigate('/', { replace: true })
+    if (ok) navigate('/workflows', { replace: true })
   }
 
   const footer = <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Back to log in</Link>
