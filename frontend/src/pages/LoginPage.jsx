@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
-import { Button, Notice, TextField } from '@/components/ui/form'
+import { Button, Notice, TextField } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { authMessage, isEmail } from '@/lib/authErrors'
 import { supabase } from '@/lib/supabase'
@@ -66,7 +66,7 @@ export default function LoginPage() {
       subtitle="Welcome back to your automations."
       footer={
         <>
-          New to Droplet? <Link className="text-sky-700 hover:underline" to="/signup">Create an account</Link>
+          New to Droplet? <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/signup">Create an account</Link>
         </>
       }
     >
@@ -76,7 +76,7 @@ export default function LoginPage() {
           <Notice tone="error">
             {formError}
             {unconfirmed && (
-              <Button type="button" variant="ghost" className="mt-1 block px-0" onClick={resendConfirmation} loading={loading}>
+              <Button type="button" variant="link" className="mt-1 block" onClick={resendConfirmation} loading={loading}>
                 Send the link again
               </Button>
             )}
@@ -85,7 +85,7 @@ export default function LoginPage() {
         <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
         <div className="text-right text-sm">
-          <Link className="text-sky-700 hover:underline" to="/reset-password">Forgot your password?</Link>
+          <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/reset-password">Forgot your password?</Link>
         </div>
         <Button type="submit" className="w-full" loading={loading}>Log in</Button>
       </form>

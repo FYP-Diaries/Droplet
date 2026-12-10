@@ -6,6 +6,7 @@ import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
 import ResetPasswordPage from '@/pages/ResetPasswordPage'
 import SignUpPage from '@/pages/SignUpPage'
+import StyleGuidePage from '@/pages/StyleGuidePage'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          {import.meta.env.DEV && <Route path="/styleguide" element={<StyleGuidePage />} />}
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomePage />} />
           </Route>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
-import { Button, Notice, TextField } from '@/components/ui/form'
+import { Button, Notice, TextField } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { authMessage, isEmail } from '@/lib/authErrors'
 import { supabase } from '@/lib/supabase'
@@ -57,7 +57,7 @@ export default function SignUpPage() {
 
   if (sentTo) {
     return (
-      <AuthCard title="Check your email" footer={<Link className="text-sky-700 hover:underline" to="/login">Back to log in</Link>}>
+      <AuthCard title="Check your email" footer={<Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Back to log in</Link>}>
         <Notice tone="success">
           We sent a confirmation link to <strong>{sentTo}</strong>. Click it, then log in.
         </Notice>
@@ -71,7 +71,7 @@ export default function SignUpPage() {
       subtitle="Build automations without writing code."
       footer={
         <>
-          Already have an account? <Link className="text-sky-700 hover:underline" to="/login">Log in</Link>
+          Already have an account? <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Log in</Link>
         </>
       }
     >

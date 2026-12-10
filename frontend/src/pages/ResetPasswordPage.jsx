@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
-import { Button, Notice, TextField } from '@/components/ui/form'
+import { Button, Notice, TextField } from '@/components/ui'
 import { authMessage, isEmail } from '@/lib/authErrors'
 import { supabase } from '@/lib/supabase'
 
@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
     if (ok) navigate('/', { replace: true })
   }
 
-  const footer = <Link className="text-sky-700 hover:underline" to="/login">Back to log in</Link>
+  const footer = <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Back to log in</Link>
 
   if (step === 'email') {
     return (
@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
           {formError && <Notice tone="error">{formError}</Notice>}
           <TextField label="Code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} error={errors.code} />
           <Button type="submit" className="w-full" loading={loading}>Continue</Button>
-          <Button type="button" variant="ghost" className="w-full" onClick={sendCode} disabled={loading}>Send a new code</Button>
+          <Button type="button" variant="link" className="w-full" onClick={sendCode} disabled={loading}>Send a new code</Button>
         </form>
       </AuthCard>
     )
