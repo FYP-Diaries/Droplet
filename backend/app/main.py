@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, workflows
+from app.api import auth, node_types, workflows
 
 app = FastAPI(title="Droplet Workflow Engine API", version="0.2.0")
 
@@ -15,6 +15,8 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(workflows.router)
+app.include_router(node_types.router)
+
 
 @app.get("/health")
 def health_check():
