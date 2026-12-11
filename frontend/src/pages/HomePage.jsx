@@ -1,17 +1,15 @@
-// Placeholder landing page after login. Ifra's dashboard list replaces the body.
+// Placeholder for the workflows home. Ifra's Dashboard (the plain workflow list) replaces it.
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { Button } from '@/components/ui'
 
 export default function HomePage() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
   const name = user?.user_metadata?.full_name || user?.email
   return (
-    <main className="mx-auto max-w-3xl space-y-4 p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl text-ink">Your automations</h1>
-        <Button variant="link" onClick={signOut}>Log out</Button>
-      </div>
+    <div className="mx-auto max-w-4xl space-y-4 p-8">
+      <h1 className="text-xl">Your workflows</h1>
       <p className="text-ink-muted">Signed in as {name}.</p>
-    </main>
+      <Link to="/workflows/new" className="font-semibold text-accent hover:underline">Open the editor frame</Link>
+    </div>
   )
 }

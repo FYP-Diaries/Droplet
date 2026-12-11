@@ -6,10 +6,9 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
 import { Button, Notice, TextField } from '@/components/ui'
-import { authMessage, isEmail } from '@/lib/authErrors'
+import { authMessage, isEmail, passwordProblem, PASSWORD_MIN } from '@/lib/authErrors'
 import { supabase } from '@/lib/supabase'
 
-const MIN_PASSWORD = 6
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
@@ -56,7 +55,7 @@ export default function ResetPasswordPage() {
     const ok = await run(
       () => {
         const next = {}
-        if (password.length < MIN_PASSWORD) next.password = `Use at least ${MIN_PASSWORD} characters.`
+        if (passwordProblem(password)) next.password = passwordProblem(password)
         if (confirm !== password) next.confirm = 'The passwords do not match.'
         return next
       },
@@ -96,7 +95,7 @@ export default function ResetPasswordPage() {
     <AuthCard title="Choose a new password" footer={footer}>
       <form className="space-y-4" onSubmit={savePassword} noValidate>
         {formError && <Notice tone="error">{formError}</Notice>}
-        <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((o) => ({ ...o, password: passwordProblem(e.target.value) })) }} error={errors.password} hint={`At least ${PASSWORD_MIN} characters.`} />
         <TextField label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
         <Button type="submit" className="w-full" loading={loading}>Save password</Button>
       </form>

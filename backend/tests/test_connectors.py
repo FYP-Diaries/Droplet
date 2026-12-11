@@ -1,6 +1,6 @@
 """Slack connector, connector registry and error catalogue. Slack itself is faked."""
 
-import httpx
+import httpx 
 import pytest
 
 from app.core.config import settings
