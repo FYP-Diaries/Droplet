@@ -1,6 +1,6 @@
 // The workflow editor at /workflows/:workflowId. Loads one workflow and puts
 // the parts into Fayzan's EditorFrame (UI direction v1):
-//   left   (Files)    : your workflows, then the steps you can add
+//   left   (Files)    : two tabs, "Add a step" and "Your workflows"
 //   centre            : Save / Validate / Run / Activate, then the canvas
 //   right  (Settings) : the selected step's form (Fayzan's FormDrawer, Module II)
 //   bottom (Status)   : the status strip in the header, problems and run progress
@@ -18,8 +18,6 @@ import { syncTimezone } from '@/lib/timezone'
 import { listWorkflows } from '@/services/workflowService'
 import { useWorkflowStore } from '@/store/workflowStore'
 
-const HEADING = 'px-4 pt-3 font-mono text-xs uppercase tracking-wide text-ink-muted'
-
 function WorkflowList({ currentId }) {
   const [items, setItems] = useState([])
   useEffect(() => {
@@ -32,13 +30,53 @@ function WorkflowList({ currentId }) {
           <Link
             to={`/workflows/${wf.workflow_id}`}
             aria-current={wf.workflow_id === currentId ? 'page' : undefined}
-            className={`block truncate rounded-sm px-2 py-1 text-sm ${wf.workflow_id === currentId ? 'bg-card font-semibold text-ink' : 'text-ink hover:bg-card'}`}
+            className={`block truncate rounded-md px-2.5 py-1.5 text-sm ${wf.workflow_id === currentId ? 'bg-card font-semibold text-ink shadow-xs' : 'text-ink hover:bg-card'}`}
           >
             {wf.title}
           </Link>
         </li>
       ))}
     </ul>
+  )
+}
+
+const TABS = [
+  { id: 'steps', label: 'Add a step' },
+  { id: 'workflows', label: 'Your workflows' },
+]
+
+// The left panel: one tab at a time, so the step list has room to breathe.
+// The chosen tab is remembered in this browser.
+function LeftTabs({ currentId }) {
+  const [tab, setTab] = useState(() => localStorage.getItem('droplet.leftTab') ?? 'steps')
+  const choose = (id) => {
+    setTab(id)
+    localStorage.setItem('droplet.leftTab', id)
+  }
+  return (
+    <div className="flex h-full flex-col">
+      <div role="tablist" aria-label="Left panel" className="mx-3 mt-3 flex shrink-0 rounded-lg bg-line/60 p-0.5">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`left-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`left-panel-${t.id}`}
+            onClick={() => choose(t.id)}
+            className={`flex-1 cursor-pointer rounded-md px-2 py-1 text-sm transition ${
+              tab === t.id ? 'bg-card font-semibold text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`left-panel-${tab}`} aria-labelledby={`left-tab-${tab}`} className="min-h-0 flex-1">
+        {tab === 'steps' ? <NodePalette /> : <WorkflowList currentId={currentId} />}
+      </div>
+    </div>
   )
 }
 
@@ -59,14 +97,7 @@ export default function Editor() {
 
   return (
     <EditorFrame
-      left={
-        <>
-          <h3 className={HEADING}>Workflows</h3>
-          <WorkflowList currentId={workflowId} />
-          <h3 className={`border-t border-line ${HEADING}`}>Add a step</h3>
-          <NodePalette />
-        </>
-      }
+      left={<LeftTabs currentId={workflowId} />}
       center={
         <div className="flex h-full flex-col">
           {error?.id === workflowId && <div className="p-4"><Notice tone="error">{error.message}</Notice></div>}

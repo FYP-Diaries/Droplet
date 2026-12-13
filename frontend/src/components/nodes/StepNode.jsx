@@ -1,10 +1,15 @@
 // The card every step on the canvas is drawn with. The five kind files
 // (TriggerNode, ActionNode, ConditionNode, LoopNode, AINode) use it and say
 // what is different about their kind: whether wires can come in, which exits
-// it has, and one line of detail. The kind shows as the coloured stripe on the
-// left edge and a small mono word, not an icon (UI direction v1).
+// it has, and one line of detail.
+// The top line shows the app's logo and name in bold (or the step's icon and
+// kind, such as "If / Else"), so you can tell steps apart at a glance. The
+// coloured stripe on the left edge also shows the kind.
 // Wires come in on the left and leave on the right.
 import { Handle, Position } from '@xyflow/react'
+import { CircleAlert } from 'lucide-react'
+import AppIcon from '@/components/common/AppIcon'
+import { appName } from '@/lib/apps'
 import { HANDLE_WORDS, KINDS } from '@/lib/nodeKinds'
 import { useWorkflowStore } from '@/store/workflowStore'
 
@@ -16,17 +21,32 @@ export default function StepNode({ id, data, selected, hasInput = true, exits, d
   const kind = KINDS[data.node_type] ?? KINDS.action
   const handles = exits ?? definition?.output_handles ?? ['main']
 
-  const ring = selected ? 'outline-2 outline-offset-2 outline-accent' : hasError ? 'outline-2 outline-offset-2 outline-error' : ''
+  const heading = appName(data.provider) ?? definition?.group ?? kind.word
+
+  // Selected: a solid accent ring and a lift. Needs attention: a red ring.
+  const ring = selected
+    ? 'ring-2 ring-accent ring-offset-2 ring-offset-paper shadow-md'
+    : hasError
+      ? 'ring-2 ring-error ring-offset-2 ring-offset-paper'
+      : 'shadow-sm hover:shadow-md'
 
   return (
-    <div className={`press w-56 border-l-[6px] ${kind.stripe} bg-card px-3 py-2 ${ring}`}>
+    <div className={`w-60 rounded-lg border border-line border-l-[6px] ${kind.stripe} bg-card px-3 py-2.5 transition-shadow ${ring}`}>
       {hasInput && <Handle type="target" position={Position.Left} className={HANDLE_CLASS} />}
 
-      <p className="font-mono text-xs uppercase tracking-wide text-ink-muted">{kind.word}</p>
-      <p className="text-sm font-semibold text-ink">{definition?.label ?? 'Unknown step'}</p>
-      {detail && <p className="truncate text-xs text-ink-muted">{detail}</p>}
-      {definition && !definition.available && <p className="mt-1 font-mono text-xs text-ink-muted">Coming soon</p>}
-      {hasError && <p className="mt-1 text-xs text-error">Needs attention</p>}
+      <div className="flex items-center gap-2">
+        <AppIcon provider={data.provider} typeId={definition?.type_id} group={definition?.group} size={14} />
+        <span className="text-xs font-bold text-ink">{heading}</span>
+      </div>
+      <p className="mt-1.5 text-sm font-semibold leading-snug text-ink">{definition?.label ?? 'Unknown step'}</p>
+      {detail && <p className="mt-0.5 truncate text-xs text-ink-muted">{detail}</p>}
+      {definition && !definition.available && <p className="mt-1 text-xs text-ink-muted">Coming soon</p>}
+      {hasError && (
+        <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-error">
+          <CircleAlert size={13} aria-hidden="true" />
+          Needs attention
+        </p>
+      )}
 
       {handles.map((handle, i) => (
         <div key={handle}>
