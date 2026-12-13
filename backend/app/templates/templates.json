@@ -1,1 +1,152 @@
-[]
+[
+  {
+    "template_id": "slack-message",
+    "name": "Send a Slack message",
+    "description": "Press Run and Droplet posts a message in a Slack channel.",
+    "category": "Notifications",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "slack",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "message": ""
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-slack",
+          "source": "trigger",
+          "target": "slack",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "slack-message-with-time",
+    "name": "Slack message with the start time",
+    "description": "Posts a message that says when the run started, using a result from the trigger.",
+    "category": "Notifications",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "slack",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "message": [
+              {
+                "text": "Droplet run started at "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "started_at"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-slack",
+          "source": "trigger",
+          "target": "slack",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "practice-run",
+    "name": "Practice run (no apps needed)",
+    "description": "Checks that the run started, then follows the Yes path. Use it to try Run before any app is connected.",
+    "category": "Getting started",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "check",
+          "node_type": "condition",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "match": "all",
+            "rules": [
+              {
+                "value_type": "text",
+                "left": [
+                  {
+                    "chip": {
+                      "node_id": "trigger",
+                      "output": "started_at"
+                    }
+                  }
+                ],
+                "operator": "is_not_empty"
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-check",
+          "source": "trigger",
+          "target": "check",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  }
+]

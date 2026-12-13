@@ -19,6 +19,7 @@ cryptography>=44.0.0
 # --- Server-Side Execution Engine & Trigger Scheduler ---
 apscheduler>=3.11.3
 tenacity>=9.0.0
+tzdata>=2025.2  # timezones on Windows (daily run limit uses the user's midnight)
 
 # --- AI Agent Nodes & Onboarding SLM (OpenAI-Compatible / Local Ollama) ---
 openai>=1.59.3

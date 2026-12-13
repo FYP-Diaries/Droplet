@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, connectors, node_types, workflows
+from app.api import auth, connectors, execution, node_types, templates, workflows
+from app.core.errors import register_error_handlers
 
 app = FastAPI(title="Droplet Workflow Engine API", version="0.2.0")
 
@@ -12,9 +13,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+register_error_handlers(app)
 
 app.include_router(auth.router)
 app.include_router(workflows.router)
+app.include_router(templates.router)
+app.include_router(execution.router)
 app.include_router(node_types.router)
 app.include_router(connectors.router)
 
