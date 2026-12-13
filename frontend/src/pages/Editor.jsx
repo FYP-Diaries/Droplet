@@ -1,6 +1,6 @@
 // The workflow editor at /workflows/:workflowId. Loads one workflow and puts
 // the parts into Fayzan's EditorFrame (UI direction v1):
-//   left   (Files)    : two tabs, "Add a step" and "Your workflows"
+//   left   (Files)    : two tabs, "Add a step" and "Workflows"
 //   centre            : Save / Validate / Run / Activate, then the canvas
 //   right  (Settings) : the selected step's form (Fayzan's FormDrawer, Module II)
 //   bottom (Status)   : the status strip in the header, problems and run progress
@@ -42,7 +42,7 @@ function WorkflowList({ currentId }) {
 
 const TABS = [
   { id: 'steps', label: 'Add a step' },
-  { id: 'workflows', label: 'Your workflows' },
+  { id: 'workflows', label: 'Workflows' },
 ]
 
 // The left panel: one tab at a time, so the step list has room to breathe.
@@ -54,26 +54,29 @@ function LeftTabs({ currentId }) {
     localStorage.setItem('droplet.leftTab', id)
   }
   return (
-    <div className="flex h-full flex-col">
-      <div role="tablist" aria-label="Left panel" className="mx-3 mt-3 flex shrink-0 rounded-lg bg-line/60 p-0.5">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`left-tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`left-panel-${t.id}`}
-            onClick={() => choose(t.id)}
-            className={`flex-1 cursor-pointer rounded-md px-2 py-1 text-sm transition ${
-              tab === t.id ? 'bg-card font-semibold text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div>
+      {/* Sticky, so the tabs stay in view while the step list scrolls. */}
+      <div className="sticky top-0 z-10 bg-mist px-3 pt-3 pb-1">
+        <div role="tablist" aria-label="Left panel" className="flex rounded-lg bg-line/60 p-0.5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`left-tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`left-panel-${t.id}`}
+              onClick={() => choose(t.id)}
+              className={`flex-1 cursor-pointer whitespace-nowrap rounded-md px-2 py-1 text-sm transition ${
+                tab === t.id ? 'bg-card font-semibold text-ink shadow-xs' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
-      <div role="tabpanel" id={`left-panel-${tab}`} aria-labelledby={`left-tab-${tab}`} className="min-h-0 flex-1">
+      <div role="tabpanel" id={`left-panel-${tab}`} aria-labelledby={`left-tab-${tab}`}>
         {tab === 'steps' ? <NodePalette /> : <WorkflowList currentId={currentId} />}
       </div>
     </div>
