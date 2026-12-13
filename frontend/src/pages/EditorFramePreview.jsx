@@ -2,7 +2,7 @@
 // /styleguide/editor                      all panels open
 // /styleguide/editor?closed=left,bottom   those panels start collapsed
 import TopBar from '@/components/layout/TopBar'
-import EditorPage from '@/pages/EditorPage'
+import EditorFrame from '@/components/layout/EditorFrame'
 
 const closed = new URLSearchParams(window.location.search).get('closed')
 if (closed !== null) {
@@ -18,7 +18,12 @@ export default function EditorFramePreview() {
     <div className="flex h-screen flex-col bg-paper">
       <TopBar />
       <div className="min-h-0 flex-1">
-        <EditorPage />
+        <EditorFrame
+          left={<p className="p-4 text-sm text-ink-muted">Files</p>}
+          center={<p className="p-4 text-ink-muted">Canvas</p>}
+          right={<p className="p-4 text-sm text-ink-muted">Settings</p>}
+          bottom={<p className="p-4 text-sm text-ink-muted">Status</p>}
+        />
       </div>
     </div>
   )

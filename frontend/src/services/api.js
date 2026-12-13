@@ -29,8 +29,13 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   const payload = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) {
-    const detail = typeof payload?.detail === 'string' ? payload.detail : 'Something went wrong. Please try again.'
-    throw new ApiError(res.status, detail)
+    // detail is a sentence, or { message, title, what_to_do } from the error catalogue.
+    const raw = payload?.detail
+    const detail =
+      typeof raw === 'string' ? raw : typeof raw?.message === 'string' ? raw.message : 'Something went wrong. Please try again.'
+    const err = new ApiError(res.status, detail)
+    if (raw && typeof raw === 'object') err.info = raw
+    throw err
   }
   return payload
 }

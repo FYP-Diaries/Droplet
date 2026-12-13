@@ -1,0 +1,208 @@
+// The right bar's form for the selected step (UI direction v1, Step 3; Module II).
+//
+// How it works:
+//   1. It reads the selected step from the editor store (Ifra's Zustand store),
+//      finds that step's definition in the node catalogue, and draws one
+//      ConfigField per field. No form is hard-coded.
+//   2. Every change goes straight into the store with updateNodeConfig, so the
+//      canvas auto-save picks it up. There is no Save button in the form.
+//   3. After each change (a short pause, so it doesn't fire on every key) the
+//      values are checked by the backend, with the same rules the workflow
+//      check uses. Messages show under a field once the user has touched it,
+//      and the header always says how many settings still need attention.
+//   4. Close deselects the step. Delete step asks to confirm inline (no pop-up),
+//      then removes the step and its wires.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button, StatusLabel } from '@/components/ui'
+import ConfigField from '@/components/drawers/ConfigFields'
+import { KINDS } from '@/lib/nodeKinds'
+import { isVisible } from '@/lib/showIf'
+import { availableResults, upstreamForCheck } from '@/lib/upstream'
+import { getNodeTypes, validateNodeConfig } from '@/services/nodeTypeService'
+import { listApps } from '@/services/optionsService'
+import { useWorkflowStore } from '@/store/workflowStore'
+
+const CHECK_DELAY_MS = 300
+
+// Operators for the If / Else rules come with the catalogue; fetched once.
+function useOperators() {
+  const [operators, setOperators] = useState(null)
+  useEffect(() => {
+    getNodeTypes()
+      .then((data) => setOperators({ ...data.condition_operators, without_value: data.operators_without_value }))
+      .catch(() => setOperators({}))
+  }, [])
+  return operators
+}
+
+// Which apps can be used right now ({ slack: true, ... }); null while loading.
+function useAppReadiness() {
+  const [ready, setReady] = useState(null)
+  useEffect(() => {
+    listApps()
+      .then((apps) => setReady(Object.fromEntries(apps.map((a) => [a.provider, a.ready]))))
+      .catch(() => setReady('error'))
+  }, [])
+  return ready
+}
+
+function DeleteStep({ onDelete }) {
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming) {
+    return (
+      <button type="button" onClick={() => setConfirming(true)} className="cursor-pointer text-sm text-error underline-offset-4 hover:underline">
+        Delete step
+      </button>
+    )
+  }
+  return (
+    <div role="alert" className="space-y-2 rounded-md border border-error/30 bg-error-tint p-3 text-sm text-error">
+      <p>Delete this step and its wires? This can't be undone.</p>
+      <div className="flex gap-3">
+        <button type="button" onClick={onDelete} className="cursor-pointer rounded-md bg-error px-3 py-1 font-semibold text-white hover:opacity-90">
+          Delete
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className="cursor-pointer px-1 font-semibold text-ink hover:underline">
+          Keep it
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function StepForm({ node, definition }) {
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const edges = useWorkflowStore((s) => s.edges)
+  const definitionFor = useWorkflowStore((s) => s.definitionFor)
+  const updateNodeConfig = useWorkflowStore((s) => s.updateNodeConfig)
+  const operators = useOperators()
+  const appReady = useAppReadiness()
+
+  const [config, setConfig] = useState(() => node.data.config ?? {})
+  const [touched, setTouched] = useState(() => new Set())
+  const [errors, setErrors] = useState({})
+  const [checking, setChecking] = useState(false)
+  const timer = useRef(null)
+
+  const results = useMemo(() => availableResults(node.id, nodes, edges, definitionFor), [node.id, nodes, edges, definitionFor])
+  const upstreamKey = JSON.stringify(upstreamForCheck(results))
+
+  // Check the values with the backend after a short pause.
+  useEffect(() => {
+    clearTimeout(timer.current)
+    let live = true
+    timer.current = setTimeout(() => {
+      setChecking(true)
+      validateNodeConfig(definition.type_id, config, JSON.parse(upstreamKey))
+        .then((res) => live && setErrors(res.errors))
+        .catch(() => live && setErrors({}))
+        .finally(() => live && setChecking(false))
+    }, CHECK_DELAY_MS)
+    return () => {
+      live = false
+      clearTimeout(timer.current)
+    }
+  }, [config, upstreamKey, definition.type_id])
+
+  function change(key, value) {
+    const next = { ...config, [key]: value }
+    setConfig(next)
+    setTouched((t) => new Set(t).add(key))
+    updateNodeConfig(node.id, next)
+  }
+
+  const visible = definition.fields.filter((f) => isVisible(f, config, definition.fields))
+  const openProblems = Object.keys(errors).filter((k) => visible.some((f) => f.key === k)).length
+  const appLabel = definition.group
+
+  return (
+    <form className="space-y-5" onSubmit={(e) => e.preventDefault()} noValidate>
+      <div className="flex items-center gap-2" aria-live="polite">
+        {openProblems === 0 ? (
+          <StatusLabel status="configured">Ready</StatusLabel>
+        ) : (
+          <StatusLabel tone="warning">{openProblems === 1 ? '1 setting to fix' : `${openProblems} settings to fix`}</StatusLabel>
+        )}
+        {checking && <span className="font-mono text-xs text-ink-muted">Checking…</span>}
+      </div>
+
+      {visible.length === 0 && <p className="text-sm text-ink-muted">This step has no settings. It is ready to use.</p>}
+
+      {visible.map((field) => (
+        <ConfigField
+          key={field.key}
+          field={field}
+          value={config[field.key] ?? (field.default ?? undefined)}
+          error={touched.has(field.key) ? errors[field.key] : undefined}
+          onChange={(v) => change(field.key, v)}
+          results={results}
+          connectionId={node.data.connection_id}
+          appReady={appReady === null || appReady === 'error' ? appReady : Boolean(appReady[definition.provider])}
+          appLabel={appLabel}
+          operators={operators}
+        />
+      ))}
+
+      {openProblems > 0 && touched.size === 0 && (
+        <p className="text-xs text-ink-muted">Fill in the settings above. Each one shows what it needs as you go.</p>
+      )}
+    </form>
+  )
+}
+
+export default function FormDrawer() {
+  const node = useWorkflowStore((s) => s.nodes.find((n) => n.id === s.selectedNodeId))
+  const definition = useWorkflowStore((s) => (node ? s.definitionFor(node) : null))
+  const selectNode = useWorkflowStore((s) => s.selectNode)
+  const onNodesChange = useWorkflowStore((s) => s.onNodesChange)
+  const onEdgesChange = useWorkflowStore((s) => s.onEdgesChange)
+  const edges = useWorkflowStore((s) => s.edges)
+
+  if (!node) {
+    return (
+      <div className="space-y-2 p-4">
+        <p className="text-sm text-ink">No step selected.</p>
+        <p className="text-sm text-ink-muted">Click a step on the canvas to see and change its settings here.</p>
+      </div>
+    )
+  }
+
+  function deleteStep() {
+    const wires = edges.filter((e) => e.source === node.id || e.target === node.id).map((e) => ({ type: 'remove', id: e.id }))
+    if (wires.length) onEdgesChange(wires)
+    onNodesChange([{ type: 'remove', id: node.id }])
+    selectNode(null)
+  }
+
+  const kind = KINDS[node.data.node_type] ?? KINDS.action
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className={`space-y-1 border-b border-line border-l-[6px] ${kind.stripe} px-4 py-3`}>
+        <div className="flex items-start justify-between gap-2">
+          <p className="font-mono text-xs uppercase tracking-wide text-ink-muted">
+            {kind.word}
+            {definition?.provider ? ` · ${definition.group}` : ''}
+          </p>
+          <Button variant="link" onClick={() => selectNode(null)} aria-label="Close the settings">
+            Close
+          </Button>
+        </div>
+        <h3 className="text-lg text-ink">{definition?.label ?? 'Unknown step'}</h3>
+        {definition?.description && <p className="text-sm text-ink-muted">{definition.description}</p>}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {!definition && <p className="text-sm text-error">Droplet doesn't recognise this step. Delete it and add it again from the left bar.</p>}
+        {definition && !definition.available && (
+          <p className="text-sm text-ink-muted">This step is coming soon. It can't be set up or run yet.</p>
+        )}
+        {definition?.available && <StepForm key={node.id} node={node} definition={definition} />}
+      </div>
+
+      <div className="border-t border-line p-4">
+        <DeleteStep key={node.id} onDelete={deleteStep} />
+      </div>
+    </div>
+  )
+}
