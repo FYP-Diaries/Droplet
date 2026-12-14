@@ -58,3 +58,4 @@ temp/
 /logs/
 *.log
 backend/.env.example
+frontend/.env.example
