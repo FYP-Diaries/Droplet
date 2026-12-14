@@ -12,7 +12,11 @@
 //      and the header always says how many settings still need attention.
 //   4. Close deselects the step. Delete step asks to confirm inline (no pop-up),
 //      then removes the step and its wires.
+//   5. The header shows the app's logo (or the step's icon) and the step's name,
+//      and the fields are grouped under plain headings: Account, Settings and
+//      "If it fails" (UI direction v2, Fayzan item 5).
 import { useEffect, useMemo, useRef, useState } from 'react'
+import AppIcon from '@/components/common/AppIcon'
 import { Button, StatusLabel } from '@/components/ui'
 import ConfigField from '@/components/drawers/ConfigFields'
 import { KINDS } from '@/lib/nodeKinds'
@@ -23,6 +27,19 @@ import { listApps } from '@/services/optionsService'
 import { useWorkflowStore } from '@/store/workflowStore'
 
 const CHECK_DELAY_MS = 300
+
+// Field groups in the form, by field key. Anything not listed is a setting.
+const FAILURE_KEYS = new Set(['retry_enabled', 'retry_times', 'retry_wait', 'on_failure'])
+const GROUPS = [
+  ['account', 'Account'],
+  ['settings', 'Settings'],
+  ['failure', 'If it fails'],
+]
+function groupOf(field) {
+  if (field.key === 'connection_id') return 'account'
+  if (FAILURE_KEYS.has(field.key)) return 'failure'
+  return 'settings'
+}
 
 // Operators for the If / Else rules come with the catalogue; fetched once.
 function useOperators() {
@@ -116,7 +133,7 @@ function StepForm({ node, definition }) {
   const appLabel = definition.group
 
   return (
-    <form className="space-y-5" onSubmit={(e) => e.preventDefault()} noValidate>
+    <form className="fade-in space-y-6" onSubmit={(e) => e.preventDefault()} noValidate>
       <div className="flex items-center gap-2" aria-live="polite">
         {openProblems === 0 ? (
           <StatusLabel status="configured">Ready</StatusLabel>
@@ -128,20 +145,29 @@ function StepForm({ node, definition }) {
 
       {visible.length === 0 && <p className="text-sm text-ink-muted">This step has no settings. It is ready to use.</p>}
 
-      {visible.map((field) => (
-        <ConfigField
-          key={field.key}
-          field={field}
-          value={config[field.key] ?? (field.default ?? undefined)}
-          error={touched.has(field.key) ? errors[field.key] : undefined}
-          onChange={(v) => change(field.key, v)}
-          results={results}
-          connectionId={node.data.connection_id}
-          appReady={appReady === null || appReady === 'error' ? appReady : Boolean(appReady[definition.provider])}
-          appLabel={appLabel}
-          operators={operators}
-        />
-      ))}
+      {GROUPS.map(([group, heading]) => {
+        const fields = visible.filter((f) => groupOf(f) === group)
+        if (fields.length === 0) return null
+        return (
+          <fieldset key={group} className="space-y-4">
+            <legend className="mb-3 w-full border-b border-line pb-1 text-sm font-semibold text-ink">{heading}</legend>
+            {fields.map((field) => (
+              <ConfigField
+                key={field.key}
+                field={field}
+                value={config[field.key] ?? (field.default ?? undefined)}
+                error={touched.has(field.key) ? errors[field.key] : undefined}
+                onChange={(v) => change(field.key, v)}
+                results={results}
+                connectionId={node.data.connection_id}
+                appReady={appReady === null || appReady === 'error' ? appReady : Boolean(appReady[definition.provider])}
+                appLabel={appLabel}
+                operators={operators}
+              />
+            ))}
+          </fieldset>
+        )
+      })}
 
       {openProblems > 0 && touched.size === 0 && (
         <p className="text-xs text-ink-muted">Fill in the settings above. Each one shows what it needs as you go.</p>
@@ -178,17 +204,22 @@ export default function FormDrawer() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className={`space-y-1 border-b border-line border-l-[6px] ${kind.stripe} px-4 py-3`}>
+      <div className={`space-y-2 border-b border-line border-l-[6px] ${kind.stripe} px-4 py-3`}>
         <div className="flex items-start justify-between gap-2">
-          <p className="font-mono text-xs uppercase tracking-wide text-ink-muted">
-            {kind.word}
-            {definition?.provider ? ` · ${definition.group}` : ''}
-          </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <AppIcon provider={definition?.provider} typeId={definition?.type_id} size={20} />
+            <div className="min-w-0">
+              <p className="text-xs text-ink-muted">
+                {definition?.provider ? <span className="font-semibold text-ink">{definition.group}</span> : kind.word}
+                {definition?.provider ? ` · ${kind.word}` : ''}
+              </p>
+              <h3 className="text-lg leading-snug font-semibold text-ink">{definition?.label ?? 'Unknown step'}</h3>
+            </div>
+          </div>
           <Button variant="link" onClick={() => selectNode(null)} aria-label="Close the settings">
             Close
           </Button>
         </div>
-        <h3 className="text-lg text-ink">{definition?.label ?? 'Unknown step'}</h3>
         {definition?.description && <p className="text-sm text-ink-muted">{definition.description}</p>}
       </div>
 

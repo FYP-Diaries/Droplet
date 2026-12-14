@@ -4,10 +4,13 @@
 //   * Each step shows its own result, how many tries it took, and on request what
 //     went in and what came out, as plain labels and values.
 //   * While the run is still going, the page refreshes itself every second.
+// Each step shows its app's logo (or the step's icon), and a failed step gets a
+// red edge so it stands out (UI direction v2, Fayzan item 6).
 // Step names come from graph_snapshot (the exact version the run used), so
 // renaming or deleting a step later doesn't change the history.
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import AppIcon from '@/components/common/AppIcon'
 import { Notice, StatusLabel } from '@/components/ui'
 import ValueList from '@/components/runs/ValueList'
 import { KINDS, typeIdFor } from '@/lib/nodeKinds'
@@ -33,12 +36,17 @@ function Step({ result, node, definition, catalogue, index }) {
   const kind = KINDS[node?.node_type] ?? KINDS.action
   const info = result.error_category ? catalogue[result.error_category] : null
   const hasData = result.input != null || result.output != null
+  const failed = result.status === 'failed' || result.status === 'timed_out'
   return (
-    <li className={`hold border-l-[6px] ${kind.stripe} bg-card`}>
+    <li className={`hold border-l-[6px] ${failed ? 'border-l-error' : kind.stripe} bg-card ${result.status === 'not_run' ? 'opacity-70' : ''}`}>
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <span className="font-mono text-xs text-ink-muted">{String(index + 1).padStart(2, '0')}</span>
+        <span className="font-mono text-xs text-ink-muted">{index + 1}</span>
+        <AppIcon provider={node?.provider} typeId={node ? typeIdFor(node) : undefined} size={18} />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs uppercase tracking-wide text-ink-muted">{kind.word}</p>
+          <p className="text-xs text-ink-muted">
+            {node?.provider ? <span className="font-semibold text-ink">{definition?.group ?? node.provider}</span> : kind.word}
+            {node?.provider ? ` · ${kind.word}` : ''}
+          </p>
           <p className="font-semibold text-ink">{definition?.label ?? 'A step that no longer exists'}</p>
         </div>
         {result.status === 'not_run' ? (
@@ -144,7 +152,7 @@ export default function RunDetails() {
 
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl">{run.workflow_title || 'Untitled workflow'}</h1>
+          <h1 className="font-heading text-2xl">{run.workflow_title || 'Untitled workflow'}</h1>
           <StatusLabel status={run.status}>{stateWords(run.status)}</StatusLabel>
           {going && <span className="font-mono text-xs text-ink-muted" role="status">Updating…</span>}
         </div>
@@ -171,7 +179,7 @@ export default function RunDetails() {
       {run.status === 'timed_out' && <Notice tone="error">This run stopped because it took longer than 3 minutes.</Notice>}
 
       <section className="space-y-3">
-        <h2 className="font-mono text-xs font-semibold uppercase tracking-wide text-ink-muted">Steps</h2>
+        <h2 className="text-sm font-semibold text-ink">Steps</h2>
         {results.length === 0 ? (
           <p className="text-sm text-ink-muted">{going ? 'The run is about to start.' : 'No steps were recorded for this run.'}</p>
         ) : (

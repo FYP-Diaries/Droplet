@@ -28,7 +28,7 @@ export default function StatusLabel({ status, tone, children }) {
   const resolved = tone ?? STATUS_TONE[status] ?? 'neutral'
   const text = children ?? String(status ?? '').replace('_', ' ')
   return (
-    <span className={`inline-block rounded-sm px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide ${TONES[resolved]}`}>
+    <span className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide ${TONES[resolved]}`}>
       {text}
     </span>
   )

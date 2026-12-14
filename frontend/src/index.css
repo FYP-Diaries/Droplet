@@ -1,7 +1,9 @@
 /*
- * Droplet design tokens (UI direction v1).
+ * Droplet design tokens (UI direction v2, palette A "Deep Water").
  *
- * 60 / 30 / 10: Paper base, Ink secondary, Droplet blue accent.
+ * 60 / 30 / 10: mist page, deep pine secondary, teal accent.
+ * The token names are the same as in v1 (paper, ink, accent ...), so every
+ * screen picks up the new colours without any change to its classes.
  * Every colour lives here once. Components use the Tailwind names below
  * (bg-paper, text-ink, border-line, bg-accent ...), never raw hex values,
  * so a colour change is a one-line edit.
@@ -12,35 +14,39 @@
 @import "@fontsource/ibm-plex-sans/600.css";
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/fraunces/500.css";
+@import "@fontsource/fraunces/600.css";
 
 :root {
   /* Base, 60% */
-  --paper: #faf7f0;
+  --paper: #f2f5f4; /* mist page */
   --card: #ffffff;
-  --line: #d9d4c7;
+  --line: #d5dfdc;
   /* Secondary, 30% */
-  --ink: #1b2a41;
-  --ink-muted: #5b6678;
-  --mist: #e6eef8;
+  --ink: #142f2b; /* deep pine: text and top bar */
+  --ink-muted: #4c625e;
+  --mist: #cfe5e2; /* sea glass: selected and hover tint */
+  --pine: #1e3d36; /* brand panels: login side, landing hero art */
+  --forest: #3f5f48;
   /* Accent, 10% */
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-pressed: #1e40af;
-  /* Status (text on tint) */
-  --success: #2f7d4f;
-  --success-tint: #e7f3ec;
-  --warning: #b7791f;
-  --warning-tint: #fbf1de;
-  --error: #c2362f;
-  --error-tint: #fbe9e7;
-  /* Node kinds: a stripe on the node's left edge instead of an icon */
-  --kind-trigger: #d9a21b;
-  --kind-action: #2563eb;
-  --kind-ai: #6d4fc2;
-  --kind-condition: #0f8b8d;
-  --kind-loop: #64748b;
+  --accent: #1f6f68; /* teal: buttons and links */
+  --accent-hover: #185a54;
+  --accent-pressed: #134a45;
+  /* Status (text on tint). Fixed, so status is never confused with the brand colour. */
+  --success: #2e7d4f;
+  --success-tint: #e4f2ea;
+  --warning: #a8670f;
+  --warning-tint: #fbf0dc;
+  --error: #b3261e;
+  --error-tint: #fbe8e6;
+  /* Node kinds: the coloured stripe on each step */
+  --kind-trigger: #c9922b;
+  --kind-action: #1f6f68;
+  --kind-ai: #6d5bb5;
+  --kind-condition: #3f7f5a;
+  --kind-loop: #5e7078;
   /* Landing highlight, used once */
-  --sun: #f4c542;
+  --sun: #8fc9c2;
 
   /* shadcn/ui names, mapped onto the tokens above, so shadcn components
      added later pick up the Droplet theme with no extra work. */
@@ -59,11 +65,17 @@
   --border: var(--line);
   --input: var(--line);
   --ring: var(--accent);
-  --radius: 6px;
+  --radius: 10px; /* cards and panels */
+  --radius-button: 8px;
 
-  /* Retro / flat pieces (see "Style mode" below) */
-  --press-border: 1.5px solid var(--ink);
-  --press-shadow: 3px 3px 0 0 var(--ink);
+  /* Soft shadows: a light resting shadow and a slight lift on hover */
+  --shadow-soft: 0 1px 2px rgb(20 47 43 / 0.06), 0 1px 3px rgb(20 47 43 / 0.08);
+  --shadow-lift: 0 6px 16px rgb(20 47 43 / 0.12), 0 2px 4px rgb(20 47 43 / 0.06);
+  --motion: 150ms ease;
+
+  /* Pieces you press and pieces that hold content (see "Style mode" below) */
+  --press-border: 1px solid var(--line);
+  --press-shadow: var(--shadow-soft);
   --hold-border: 1px solid var(--line);
   --hold-shadow: none;
 }
@@ -90,6 +102,8 @@
   --color-kind-condition: var(--kind-condition);
   --color-kind-loop: var(--kind-loop);
   --color-sun: var(--sun);
+  --color-pine: var(--pine);
+  --color-forest: var(--forest);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -107,12 +121,13 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --radius-sm: var(--radius);
-  --radius-md: var(--radius);
+  --radius-sm: 6px;
+  --radius-md: var(--radius-button);
   --radius-lg: var(--radius);
 
-  /* IBM Plex: Sans for UI and body, Mono for labels, status words and ids.
-     To move headings to Plex Serif later, add a --font-heading token here. */
+  /* Fraunces (a display serif) for big headings only; IBM Plex Sans for UI and
+     body text; Plex Mono for labels, status words and ids. */
+  --font-heading: "Fraunces", Georgia, serif;
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
@@ -129,36 +144,58 @@
  * Style mode (developer-only flag, set in src/lib/styleMode.js).
  * "press" pieces are things you press or move (buttons, nodes, landing cards).
  * "hold" pieces are things that hold content (panels, lists, inputs).
- *   mix   : press = retro, hold = flat
- *   retro : both retro
- *   flat  : both flat   (the default)
+ *   flat  : soft shadow on press pieces, lift on hover   (the default)
+ *   retro : the old hard ink border and shadow on everything
+ *   mix   : retro press pieces, flat hold pieces
  */
+:root[data-style="retro"],
+:root[data-style="mix"] {
+  --press-border: 1.5px solid var(--ink);
+  --press-shadow: 3px 3px 0 0 var(--ink);
+}
 :root[data-style="retro"] {
   --hold-border: var(--press-border);
   --hold-shadow: var(--press-shadow);
-}
-:root[data-style="flat"] {
-  --press-border: var(--hold-border);
-  --press-shadow: none;
 }
 
 @layer components {
   .press {
     border: var(--press-border);
     box-shadow: var(--press-shadow);
-    border-radius: var(--radius);
+    border-radius: var(--radius-button);
     transition:
-      transform 80ms ease,
-      box-shadow 80ms ease,
-      background-color 120ms ease;
+      transform var(--motion),
+      box-shadow var(--motion),
+      background-color var(--motion);
   }
-  /* Pressing shifts the piece into its shadow. Flat mode has no shadow to move into. */
-  .press:active:not(:disabled) {
-    transform: translate(3px, 3px);
-    box-shadow: none;
+  /* Flat: lift a little on hover, settle back when pressed. */
+  :root[data-style="flat"] .press:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-lift);
   }
   :root[data-style="flat"] .press:active:not(:disabled) {
     transform: none;
+    box-shadow: var(--shadow-soft);
+  }
+  /* Retro: pressing shifts the piece into its hard shadow. */
+  :root:not([data-style="flat"]) .press:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+  .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  /* A quiet fade for panels and drawers as they open. */
+  .fade-in {
+    animation: fade-in var(--motion) both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
   .hold {
     border: var(--hold-border);
@@ -182,9 +219,115 @@
     font-weight: 600;
     line-height: 1.25;
   }
-  /* 2px Droplet blue focus ring on every interactive element */
+  /* 2px teal focus ring on every interactive element */
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+}
+/*
+ * Landing page ripple (UI direction v2): a drop hangs above a still surface,
+ * falls, and three rings spread and fade; then the drop forms again. It runs on
+ * a 9 second loop, so it plays on load and then gently every 9 seconds. Plain SVG and CSS, no animation library.
+ * Each piece's resting style is the still picture shown when motion is off.
+ */
+@layer components {
+  .ripple-drop,
+  .ripple-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .ripple-drop {
+    animation: ripple-drop 9s ease-in infinite;
+  }
+  .ripple-ring {
+    opacity: 0.35;
+    animation: ripple-ring 9s ease-out infinite;
+  }
+  .ripple-ring:nth-of-type(2) {
+    animation-delay: 0.3s;
+  }
+  .ripple-ring:nth-of-type(3) {
+    animation-delay: 0.6s;
+  }
+  @keyframes ripple-drop {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    8% {
+      transform: translateY(80px);
+      opacity: 1;
+    }
+    10% {
+      transform: translateY(80px) scale(0.5);
+      opacity: 0;
+    }
+    30% {
+      transform: translateY(-20px);
+      opacity: 0;
+    }
+    40%,
+    100% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes ripple-ring {
+    0%,
+    8% {
+      transform: scale(0.1);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.8;
+    }
+    45%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  /* Small ripple from the cursor when a template card is hovered. */
+  .hover-ripple {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border-radius: 9999px;
+    background: var(--mist);
+    pointer-events: none;
+    animation: hover-ripple 700ms ease-out forwards;
+  }
+  @keyframes hover-ripple {
+    from {
+      transform: scale(0);
+      opacity: 0.7;
+    }
+    to {
+      transform: scale(14);
+      opacity: 0;
+    }
+  }
+}
+
+/* People who turn off motion on their device get no lifts, fades or ripples. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .press:hover:not(:disabled) {
+    transform: none !important;
+  }
+  .ripple-drop,
+  .ripple-ring {
+    animation: none !important;
+  }
+  .hover-ripple {
+    display: none;
   }
 }

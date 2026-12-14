@@ -33,7 +33,7 @@ function useOpenPanels() {
 function PanelHeader({ title, controlsId, onCollapse, extra }) {
   return (
     <div className="flex h-10 shrink-0 items-center justify-between border-b border-line px-4">
-      <h2 className="font-mono text-xs font-semibold uppercase tracking-wide text-ink">{title}</h2>
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
       <div className="flex items-center gap-3">
         {extra}
         <button
@@ -41,7 +41,7 @@ function PanelHeader({ title, controlsId, onCollapse, extra }) {
           onClick={onCollapse}
           aria-expanded="true"
           aria-controls={controlsId}
-          className="cursor-pointer rounded-sm font-mono text-xs text-ink-muted hover:text-accent"
+          className="cursor-pointer rounded-sm text-xs text-ink-muted hover:text-accent"
         >
           Hide
         </button>
@@ -59,11 +59,11 @@ function CollapsedSide({ title, controlsId, onExpand, side }) {
       aria-expanded="false"
       aria-controls={controlsId}
       aria-label={`Show ${title}`}
-      className={`flex w-9 shrink-0 cursor-pointer items-start justify-center bg-mist pt-4 hover:bg-card ${
+      className={`flex w-9 shrink-0 cursor-pointer items-start justify-center bg-paper pt-4 hover:bg-mist/50 ${
         side === 'left' ? 'border-r' : 'border-l'
       } border-line`}
     >
-      <span className="font-mono text-xs font-semibold uppercase tracking-wide text-ink [writing-mode:vertical-rl]">{title}</span>
+      <span className="text-xs font-semibold text-ink [writing-mode:vertical-rl]">{title}</span>
     </button>
   )
 }
@@ -76,7 +76,7 @@ export default function EditorFrame({ left, center, right, bottom, bottomExtra }
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1">
         {open.left ? (
-          <aside id={ids.left} aria-label="Files" className="flex w-64 shrink-0 flex-col border-r border-line bg-mist">
+          <aside id={ids.left} aria-label="Files" className="flex w-64 shrink-0 flex-col border-r border-line bg-card">
             <PanelHeader title="Files" controlsId={ids.left} onCollapse={() => toggle('left')} />
             <div className="min-h-0 flex-1 overflow-y-auto">{left}</div>
           </aside>
@@ -107,11 +107,11 @@ export default function EditorFrame({ left, center, right, bottom, bottomExtra }
           onClick={() => toggle('bottom')}
           aria-expanded="false"
           aria-controls={ids.bottom}
-          className="flex h-9 shrink-0 cursor-pointer items-center gap-3 border-t border-line bg-mist px-4 text-left hover:bg-card"
+          className="flex h-9 shrink-0 cursor-pointer items-center gap-3 border-t border-line bg-paper px-4 text-left hover:bg-mist/50"
         >
-          <span className="font-mono text-xs font-semibold uppercase tracking-wide text-ink">Status</span>
+          <span className="text-xs font-semibold text-ink">Status</span>
           {bottomExtra}
-          <span className="ml-auto font-mono text-xs text-ink-muted">Show</span>
+          <span className="ml-auto text-xs text-ink-muted">Show</span>
         </button>
       )}
     </div>

@@ -20,8 +20,8 @@ function Toggle({ checked, onChange, a11y }) {
       onClick={() => onChange(!checked)}
       className="flex cursor-pointer items-center gap-3 text-sm"
     >
-      <span className={`flex h-6 w-11 items-center rounded-full border border-ink p-0.5 transition ${checked ? 'bg-accent' : 'bg-card'}`}>
-        <span className={`h-4 w-4 rounded-full border border-ink bg-card transition ${checked ? 'translate-x-5' : ''}`} />
+      <span className={`flex h-6 w-11 items-center rounded-full border border-line p-0.5 transition ${checked ? 'bg-accent' : 'bg-card'}`}>
+        <span className={`h-4 w-4 rounded-full bg-card shadow-[var(--shadow-soft)] transition ${checked ? 'translate-x-5' : ''}`} />
       </span>
       <span className="font-mono text-xs uppercase">{checked ? 'On' : 'Off'}</span>
     </button>

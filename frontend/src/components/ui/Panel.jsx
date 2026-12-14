@@ -5,7 +5,7 @@ export default function Panel({ title, actions, children, className = '', bodyCl
     <section className={`hold bg-card ${className}`}>
       {title && (
         <header className="flex items-center justify-between border-b border-line px-4 py-2">
-          <h2 className="font-mono text-xs font-semibold uppercase tracking-wide text-ink">{title}</h2>
+          <h2 className="text-sm font-semibold text-ink">{title}</h2>
           {actions}
         </header>
       )}
