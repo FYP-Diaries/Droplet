@@ -5,7 +5,8 @@ uses `output_handles` for the wires a node can start, and later nodes offer
 `outputs` as chips.
 
 `available=True` marks what works now: the manual trigger, the If / Else
-condition, both Slack actions and both Notion actions. The
+condition, both Slack actions, both Notion actions, Google Sheets "Add a row"
+and "Read rows", and Google Drive "Create a file" and "Create a folder". The
 rest are listed so the palette can show them as "coming soon"; their fields
 are drafts to confirm before each one is built.
 """
@@ -392,14 +393,42 @@ ACTIONS: list[NodeTypeDef] = [
         "google_drive",
         "Google Drive",
         "upload_file",
-        "Upload a file",
-        "Saves text from earlier steps as a file in Drive.",
+        "Create a file",
+        "Saves text from earlier steps as a Google Doc or a text file in a Drive folder.",
         fields=[
             FieldDef(key="folder", label="Folder", kind="remote_select", required=True, options_source="google_drive.folders"),
-            FieldDef(key="file_name", label="File name", kind="text", required=True, accepts_chips=True),
+            FieldDef(key="file_name", label="File name", kind="text", required=True, accepts_chips=True, max=200),
+            FieldDef(
+                key="file_type",
+                label="Save it as",
+                kind="select",
+                required=True,
+                options=_opts(("doc", "A Google Doc"), ("txt", "A text file (.txt)")),
+                default="doc",
+            ),
             FieldDef(key="content", label="File content", kind="long_text", required=True, accepts_chips=True),
         ],
-        outputs=[OutputDef(key="url", label="File link", type="text")],
+        outputs=[
+            OutputDef(key="url", label="File link", type="text"),
+            OutputDef(key="name", label="File name", type="text"),
+        ],
+        available=True,
+    ),
+    _action(
+        "google_drive",
+        "Google Drive",
+        "create_folder",
+        "Create a folder",
+        "Makes a new folder in Drive, inside a folder you pick.",
+        fields=[
+            FieldDef(key="folder", label="Put it in", kind="remote_select", required=True, options_source="google_drive.folders"),
+            FieldDef(key="folder_name", label="Folder name", kind="text", required=True, accepts_chips=True, max=200),
+        ],
+        outputs=[
+            OutputDef(key="url", label="Folder link", type="text"),
+            OutputDef(key="name", label="Folder name", type="text"),
+        ],
+        available=True,
     ),
     _action(
         "google_drive",
@@ -429,7 +458,14 @@ ACTIONS: list[NodeTypeDef] = [
         "Adds a row to the end of a sheet.",
         fields=[
             FieldDef(key="spreadsheet", label="Spreadsheet", kind="remote_select", required=True, options_source="google_sheets.spreadsheets"),
-            FieldDef(key="sheet", label="Sheet", kind="remote_select", required=True, options_source="google_sheets.sheets"),
+            FieldDef(
+                key="sheet",
+                label="Sheet name",
+                kind="text",
+                placeholder="Sheet1",
+                help="The tab at the bottom of the spreadsheet. Leave empty to use the first one.",
+                max=100,
+            ),
             FieldDef(
                 key="values",
                 label="Row values",
@@ -439,7 +475,39 @@ ACTIONS: list[NodeTypeDef] = [
                 help="One value per line, in column order.",
             ),
         ],
-        outputs=[OutputDef(key="row_number", label="Row number", type="number")],
+        outputs=[
+            OutputDef(key="row_number", label="Row number", type="number"),
+            OutputDef(key="url", label="Spreadsheet link", type="text"),
+        ],
+        available=True,
+    ),
+    _action(
+        "google_sheets",
+        "Google Sheets",
+        "read_rows",
+        "Read rows",
+        "Reads rows from the top of a sheet, so later steps can use them.",
+        fields=[
+            FieldDef(key="spreadsheet", label="Spreadsheet", kind="remote_select", required=True, options_source="google_sheets.spreadsheets"),
+            FieldDef(
+                key="sheet",
+                label="Sheet name",
+                kind="text",
+                placeholder="Sheet1",
+                help="The tab at the bottom of the spreadsheet. Leave empty to use the first one.",
+                max=100,
+            ),
+            FieldDef(key="skip_header", label="The first row is a header", kind="toggle", default=True),
+            FieldDef(key="max_rows", label="How many rows, at most", kind="number", required=True, min=1, max=200, default=20),
+        ],
+        outputs=[
+            OutputDef(key="rows_text", label="All rows as text", type="text"),
+            OutputDef(key="row_count", label="Number of rows", type="number"),
+            OutputDef(key="first_row", label="First row", type="text"),
+            OutputDef(key="last_row", label="Last row", type="text"),
+            OutputDef(key="rows", label="Rows", type="list"),
+        ],
+        available=True,
     ),
 ]
 

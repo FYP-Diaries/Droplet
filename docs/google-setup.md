@@ -29,3 +29,39 @@ This takes about 10 minutes and is done once.
 1. Open **Clients** and press **Create client**.
 2. **Application type:** **Desktop app**. Name: `Droplet backend`. Press **Create**.
 3. Copy the **Client ID** and **Client secret** into `backend/.env`:
+
+```
+GOOGLE_CLIENT_ID=paste-the-client-id
+GOOGLE_CLIENT_SECRET=paste-the-client-secret
+```
+
+## 4. Get the refresh token
+
+From the `backend` folder, with the virtual environment active:
+
+```
+python scripts/google_refresh_token.py
+```
+
+A browser tab opens. Sign in with the same account. Google shows "Google hasn't
+verified this app": press **Continue** (it's your own app in Testing). Tick both
+permissions and press **Continue**. The terminal prints a line like:
+
+```
+GOOGLE_REFRESH_TOKEN=1//0g...
+```
+
+Paste that line into `backend/.env` and restart the backend.
+
+## 5. Check it
+
+- `GET /api/apps` (or the step form) shows Google Sheets and Google Drive as ready.
+- In a Sheets step, the spreadsheet list shows your sheets.
+
+## Before the review
+
+While the app is in **Testing**, Google stops the refresh token after **7 days**.
+Run step 4 again the day before the review (or any time a Google step says
+"Droplet's Google sign-in has expired"), paste the new line and restart.
+
+Never commit `backend/.env`. Only `backend/.env.example` (with empty values) goes to GitHub.
