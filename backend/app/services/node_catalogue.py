@@ -4,8 +4,8 @@ Every entry is data: the form drawer draws its form from `fields`, the canvas
 uses `output_handles` for the wires a node can start, and later nodes offer
 `outputs` as chips.
 
-`available=True` marks what works for the 12 December evaluation: the manual
-trigger, Slack "send a message to a channel", and the condition node. The
+`available=True` marks what works now: the manual trigger, the If / Else
+condition, both Slack actions and both Notion actions. The
 rest are listed so the palette can show them as "coming soon"; their fields
 are drafts to confirm before each one is built.
 """
@@ -306,6 +306,7 @@ ACTIONS: list[NodeTypeDef] = [
             FieldDef(key="message", label="Message", kind="long_text", required=True, accepts_chips=True),
         ],
         outputs=[OutputDef(key="message_id", label="Message ID", type="text")],
+        available=True,
     ),
     _action(
         "notion",
@@ -314,10 +315,18 @@ ACTIONS: list[NodeTypeDef] = [
         "Add a row to a database",
         "Adds a new row to a Notion database.",
         fields=[
-            FieldDef(key="database", label="Database", kind="remote_select", required=True, options_source="notion.databases"),
+            FieldDef(
+                key="database",
+                label="Database",
+                kind="remote_select",
+                required=True,
+                options_source="notion.databases",
+                help="Only databases shared with the Droplet integration are listed.",
+            ),
             FieldDef(key="title", label="Row title", kind="text", required=True, accepts_chips=True),
         ],
         outputs=[OutputDef(key="url", label="Row link", type="text")],
+        available=True,
     ),
     _action(
         "notion",
@@ -326,11 +335,19 @@ ACTIONS: list[NodeTypeDef] = [
         "Create a page",
         "Creates a new Notion page inside a page you pick.",
         fields=[
-            FieldDef(key="parent_page", label="Inside page", kind="remote_select", required=True, options_source="notion.pages"),
+            FieldDef(
+                key="parent_page",
+                label="Inside page",
+                kind="remote_select",
+                required=True,
+                options_source="notion.pages",
+                help="Only pages shared with the Droplet integration are listed.",
+            ),
             FieldDef(key="title", label="Page title", kind="text", required=True, accepts_chips=True),
             FieldDef(key="content", label="Page text", kind="long_text", accepts_chips=True),
         ],
         outputs=[OutputDef(key="url", label="Page link", type="text")],
+        available=True,
     ),
     _action(
         "gmail",

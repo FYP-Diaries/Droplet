@@ -5,8 +5,10 @@ through one Slack bot token read from SLACK_BOT_TOKEN. Per-user Slack sign-in
 (OAuth with a state check and encrypted tokens) comes after the evaluation and
 will only change how `_token()` finds the token.
 
-The bot needs the chat:write and channels:read scopes and must be invited to
-the channel it posts in.
+Bot token scopes: chat:write and channels:read (channel messages; the bot must
+be invited to the channel), plus users:read for the "Person" list used by
+direct messages. Slack opens the direct message itself when chat.postMessage
+is given a user ID.
 """
 
 from typing import Any, ClassVar
@@ -33,6 +35,8 @@ SLACK_ERRORS: dict[str, tuple[str, str]] = {
     "msg_too_long": ("invalid_input", "The message is too long for Slack."),
     "restricted_action": ("permission", "Slack doesn't allow posting in that channel."),
     "ratelimited": ("rate_limit", "Slack asked Droplet to slow down."),
+    "user_not_found": ("not_found", "That person isn't in the Slack workspace any more."),
+    "cannot_dm_bot": ("invalid_input", "Slack doesn't allow direct messages to bots."),
 }
 
 
@@ -87,6 +91,46 @@ def send_channel_message(config: dict[str, Any], connection_id: str | None) -> d
     return {"channel_id": body.get("channel", channel), "message_id": body.get("ts", "")}
 
 
+def send_direct_message(config: dict[str, Any], connection_id: str | None) -> dict[str, Any]:
+    user = _text(config.get("user")).strip()
+    message = _text(config.get("message"))
+    if not user:
+        raise ConnectorError("invalid_input", "No person was chosen.")
+    if not message.strip():
+        raise ConnectorError("invalid_input", "The message is empty.")
+    try:
+        body = _call("chat.postMessage", _token(connection_id), json={"channel": user, "text": message})
+    except ConnectorError as exc:
+        if exc.category == "not_found":  # Slack says channel_not_found when it can't open the DM
+            raise ConnectorError("not_found", "Droplet couldn't message that person. They may have left the workspace.") from exc
+        raise
+    return {"message_id": body.get("ts", "")}
+
+
+def list_users(connection_id: str | None) -> list[dict[str, str]]:
+    """People for the Person dropdown: real, active members only, by name."""
+    token = _token(connection_id)
+    people: list[dict[str, str]] = []
+    cursor = ""
+    for _ in range(10):
+        params = {"limit": 200}
+        if cursor:
+            params["cursor"] = cursor
+        body = _call("users.list", token, params=params)
+        for u in body.get("members", []):
+            if u.get("deleted") or u.get("is_bot") or u.get("id") == "USLACKBOT":
+                continue
+            profile = u.get("profile") or {}
+            name = profile.get("real_name") or profile.get("display_name") or u.get("name", "")
+            handle = profile.get("display_name") or u.get("name", "")
+            label = f"{name} (@{handle})" if handle and handle != name else name
+            people.append({"value": u["id"], "label": label})
+        cursor = body.get("response_metadata", {}).get("next_cursor", "")
+        if not cursor:
+            break
+    return sorted(people, key=lambda p: p["label"].lower())
+
+
 def list_channels(connection_id: str | None) -> list[dict[str, str]]:
     """Public channels for the Channel dropdown, alphabetical. Follows Slack's paging."""
     token = _token(connection_id)
@@ -111,8 +155,11 @@ def list_channels(connection_id: str | None) -> list[dict[str, str]]:
 class SlackConnector(Connector):
     provider = "slack"
     label = "Slack"
-    actions: ClassVar = {"send_channel_message": send_channel_message}
-    options: ClassVar = {"channels": list_channels}
+    actions: ClassVar = {
+        "send_channel_message": send_channel_message,
+        "send_direct_message": send_direct_message,
+    }
+    options: ClassVar = {"channels": list_channels, "users": list_users}
 
     def is_ready(self, connection_id: str | None) -> bool:
         return bool(settings.SLACK_BOT_TOKEN)

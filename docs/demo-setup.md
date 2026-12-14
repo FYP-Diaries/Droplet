@@ -67,7 +67,7 @@ Quick checks before the demo:
 | Step | What you should see |
 |---|---|
 | Sign up with a new email | "Check your email". Click the link, then log in. |
-| Workflows → New from template → "Slack message with the start time" | The editor opens with two steps on the canvas. |
+| Workflows → New workflow → choose "Slack message with the start time" | The editor opens with two steps on the canvas. |
 | Click the Slack step | The right bar shows the form. The Channel list loads your Slack channels. |
 | Pick the demo channel | The label at the top turns to READY. |
 | Run | The bottom bar shows progress, then "See full details". |

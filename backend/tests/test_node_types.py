@@ -27,7 +27,14 @@ def test_type_ids_are_unique():
 
 def test_demo_nodes_are_available():
     available = {d.type_id for d in ALL_NODE_TYPES if d.available}
-    assert available == {"trigger.manual", "action.slack.send_channel_message", "condition"}
+    assert available == {
+        "trigger.manual",
+        "condition",
+        "action.slack.send_channel_message",
+        "action.slack.send_direct_message",
+        "action.notion.add_database_row",
+        "action.notion.create_page",
+    }
 
 
 def test_field_keys_unique_and_show_if_points_at_real_field():
