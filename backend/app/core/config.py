@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     SLACK_BOT_TOKEN: str = ""
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
+    # 16 Dec review: Drive and Sheets run as one developer Google account (lead's choice).
+    # Get it once with scripts/google_refresh_token.py (docs/google-setup.md).
+    GOOGLE_REFRESH_TOKEN: str = ""
     NOTION_CLIENT_ID: str = ""
     NOTION_API_KEY: str = ""
 

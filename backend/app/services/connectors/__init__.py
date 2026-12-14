@@ -10,10 +10,13 @@ and the form drawer's dropdowns use list_options(source, connection_id).
 from typing import Any
 
 from app.services.connectors.base import Connector, ConnectorError
+from app.services.connectors.google import GoogleDriveConnector, GoogleSheetsConnector
 from app.services.connectors.notion import NotionConnector
 from app.services.connectors.slack import SlackConnector
 
-CONNECTORS: dict[str, Connector] = {c.provider: c for c in (SlackConnector(), NotionConnector())}
+CONNECTORS: dict[str, Connector] = {
+    c.provider: c for c in (SlackConnector(), NotionConnector(), GoogleSheetsConnector(), GoogleDriveConnector())
+}
 
 __all__ = ["ConnectorError", "connector_ready", "list_options", "run_action"]
 
