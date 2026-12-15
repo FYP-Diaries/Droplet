@@ -21,7 +21,7 @@ import ActionNode from '@/components/nodes/ActionNode'
 import ConditionNode from '@/components/nodes/ConditionNode'
 import LoopNode from '@/components/nodes/LoopNode'
 import TriggerNode from '@/components/nodes/TriggerNode'
-import { wireProblems } from '@/lib/wireProblems'
+import { wireProblems } from '@/lib/wireproblems'
 import { useWorkflowStore } from '@/store/workflowStore'
 
 // One drawing per kind of step; the names match node_type in the database.
