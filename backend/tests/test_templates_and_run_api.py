@@ -15,7 +15,7 @@ def test_every_template_uses_known_steps_and_wires():
             assert get_definition(n["node_type"], n.get("provider"), n.get("action_name")), n
         r = validate_workflow(nodes, edges, account_ready=lambda p, c: True)
         # templates leave the channel for the user to pick, so only form fields may be missing
-        assert {p["code"] for p in r["problems"] if p["level"] == "error"} <= {"field"}, (
+        assert {p["code"] for p in r["problems"] if p["level"] in ("error", "todo")} <= {"field"}, (
             t["template_id"],
             r["problems"],
         )
@@ -74,5 +74,6 @@ def test_sheet_templates_leave_only_the_spreadsheet_and_channel_to_pick():
     for template_id in ("sheet-log-and-slack", "sheet-summary-to-slack"):
         t = next(t for t in load_templates() if t["template_id"] == template_id)
         r = validate_workflow(t["graph"]["nodes"], t["graph"]["edges"], account_ready=lambda p, c: True)
-        missing = {(p["node_id"], p.get("field")) for p in r["problems"] if p["level"] == "error"}
-        assert {f for _, f in missing} <= {"spreadsheet", "channel"}, (template_id, r["problems"])
+        assert not [p for p in r["problems"] if p["level"] == "error"], (template_id, r["problems"])
+        missing = {p.get("field") for p in r["problems"] if p["level"] == "todo"}
+        assert missing <= {"spreadsheet", "channel"}, (template_id, r["problems"])

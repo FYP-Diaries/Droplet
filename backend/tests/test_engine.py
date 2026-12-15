@@ -59,7 +59,9 @@ def check(nodes, edges, ready=True, max_nodes=7):
 
 
 def codes(result, level="error"):
-    return sorted(p["code"] for p in result["problems"] if p["level"] == level)
+    """Problem codes at one level; "blocking" means error or todo (both stop a run)."""
+    levels = ("error", "todo") if level == "blocking" else (level,)
+    return sorted(p["code"] for p in result["problems"] if p["level"] in levels)
 
 
 # ---------------------------------------------------------------- validation
@@ -72,7 +74,7 @@ def test_valid_demo_workflow():
 
 
 def test_empty_and_missing_trigger():
-    assert codes(check([], [])) == ["empty"]
+    assert codes(check([], []), "todo") == ["empty"]
     assert "no_trigger" in codes(check([slack()], []))
 
 
@@ -88,7 +90,8 @@ def test_orphan_and_unreachable():
     r = check([trigger(), slack("a"), slack("b"), slack("c")], [wire("t", "a"), wire("b", "c")])
     assert codes(r) == ["unreachable", "unreachable"]
     r = check([trigger(), slack("a"), slack("lonely")], [wire("t", "a")])
-    assert codes(r) == ["orphan"]
+    assert codes(r) == [] and codes(r, "todo") == ["orphan"]
+    assert not r["is_valid"] and r["node_validity"]["lonely"] is False
 
 
 def test_cycle_and_trigger_not_first():
@@ -270,3 +273,19 @@ def test_bad_condition_value_fails_the_step():
         action_runner=FakeSlack(),
     )
     assert out["status"] == "failed" and out["error_category"] == "invalid_input"
+
+def test_a_new_step_is_a_calm_todo_not_an_error():
+    empty = {"node_id": "s", "node_type": "action", "provider": "slack", "action_name": "send_channel_message", "config": {}}
+    r = check([trigger(), empty], [])
+    assert codes(r) == []
+    assert set(codes(r, "todo")) == {"orphan", "field"}
+    assert not r["is_valid"]
+    fill = [p["message"] for p in r["problems"] if p["code"] == "field"]
+    assert all(m.startswith("Fill in ") and "“Send a message to a channel”" in m for m in fill)
+
+
+def test_messages_name_the_step_and_say_what_to_do():
+    r = check([trigger(), slack("a"), slack("lonely")], [wire("t", "a")])
+    (orphan,) = [p for p in r["problems"] if p["code"] == "orphan"]
+    assert "“Send a message to a channel”" in orphan["message"]
+    assert "Drag a wire" in orphan["message"]
