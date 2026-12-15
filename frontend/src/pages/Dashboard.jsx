@@ -97,7 +97,7 @@ export default function Dashboard() {
               const run = lastRuns[wf.workflow_id]
               return (
                 <li key={wf.workflow_id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-mist">
-                  <div className="flex min-w-[14rem] flex-1 items-center gap-3">
+                  <div className="flex min-w-56 flex-1 items-center gap-3">
                     <AppLogos apps={wf.apps} />
                     <div className="min-w-0">
                       <Link to={`/workflows/${wf.workflow_id}`} className="block truncate font-semibold text-ink hover:text-accent hover:underline">
@@ -122,7 +122,7 @@ export default function Dashboard() {
                     {confirming === wf.workflow_id ? (
                       <span className="flex justify-end gap-3">
                         <Button variant="link" onClick={() => remove(wf, true)}>Delete, keep history</Button>
-                        <Button variant="link" className="!text-error" onClick={() => remove(wf, false)}>Delete all</Button>
+                        <Button variant="link" className="text-error!" onClick={() => remove(wf, false)}>Delete all</Button>
                         <Button variant="link" onClick={() => setConfirming(null)}>Cancel</Button>
                       </span>
                     ) : (
