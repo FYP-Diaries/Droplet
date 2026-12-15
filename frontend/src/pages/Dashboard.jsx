@@ -8,6 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Button, Notice, StatusLabel } from '@/components/ui'
 import AppIcon from '@/components/common/AppIcon'
+import EmptyDrop from '@/components/common/EmptyDrop'
 import TemplateSelector from '@/components/canvas/TemplateSelector'
 import { syncTimezone } from '@/lib/timezone'
 import { deleteWorkflow, getLastRuns, listWorkflows } from '@/services/workflowService'
@@ -82,12 +83,13 @@ export default function Dashboard() {
         {workflows === null && !error && <p className="text-sm text-ink-muted">Loading your workflows…</p>}
 
         {workflows?.length === 0 && !choosing && (
-          <div className="rounded-xl border border-dashed border-line bg-card px-6 py-10 text-center">
-            <p className="text-lg font-semibold text-ink">No workflows yet</p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
-              Start from a ready-made template, such as sending a Slack message, and change it to fit.
-            </p>
-            <Button className="mt-4" onClick={() => setChoosing(true)}>Choose a template</Button>
+          <div className="rounded-xl border border-dashed border-line bg-card px-6">
+            <EmptyDrop
+              title="No workflows yet"
+              text="Every workflow starts with a single drop. Pick a ready-made template, such as sending a Slack message, and change it to fit."
+            >
+              <Button onClick={() => setChoosing(true)}>Choose a template</Button>
+            </EmptyDrop>
           </div>
         )}
 

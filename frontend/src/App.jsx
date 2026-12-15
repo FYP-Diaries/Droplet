@@ -15,6 +15,7 @@ import RunHistoryPage from '@/pages/RunHistory'
 import SignUpPage from '@/pages/Signup'
 import StyleGuidePage from '@/pages/StyleGuidePage'
 import Home from '@/pages/Home'
+import Welcome from '@/pages/Welcome'
 
 export default function App() {
   return (
@@ -29,6 +30,8 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/styleguide/editor" element={<EditorFramePreview />} />}
           {import.meta.env.DEV && <Route path="/styleguide/form" element={<FormDrawerPreview />} />}
           <Route element={<ProtectedRoute />}>
+            {/* The welcome questions after sign-up: full screen, no top bar. */}
+            <Route path="/welcome" element={<Welcome />} />
             <Route element={<AppShell />}>
               <Route path="/home" element={<Home />} />
               <Route path="/workflows" element={<Dashboard />} />

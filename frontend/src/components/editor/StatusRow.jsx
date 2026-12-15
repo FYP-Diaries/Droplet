@@ -1,16 +1,16 @@
-// The editor's bottom row, "Status" (UI direction v1): step-by-step feedback.
+// The editor's bottom row, "Status": tells people what to do next.
 //   1. The status strip: Draft -> Configured -> Valid -> Ran (in the row's header).
-//   2. The problems list from the last check, grouped by step, each group
-//      headed by the step's logo and name. Click one to jump to its step.
-//      A step that is simply not set up yet gets calm "To do" lines (one for
-//      the wire, one listing the empty fields); real mistakes get "Fix".
-//   3. While a run is going, each step's result as it finishes, then a link
-//      to the run's full details in Run history (/runs/:logId).
+//   2. The guide bar: ONE "Next step" sentence that names the step, with a
+//      Show me button that jumps to it and makes it glow. When nothing is left,
+//      "All set. Press Run to try it."
+//   3. Everything to sort out, grouped by step (To do / Fix / Note). Click a
+//      line to jump to its step.
+//   4. The latest run: each step's result, then a link to its full details.
 import { Link } from 'react-router-dom'
-import { Check, ChevronRight } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Lightbulb } from 'lucide-react'
 import { StatusLabel } from '@/components/ui'
 import AppIcon from '@/components/common/AppIcon'
-import { isSetupProblem, sortStepProblems } from '@/lib/problems'
+import { LEVEL_TONE, LEVEL_WORDS, nextStep, stepsNeedingWork } from '@/lib/problems'
 import { stageOf, useWorkflowStore } from '@/store/workflowStore'
 
 const RUN_DONE = ['success', 'failed', 'cancelled', 'timed_out']
@@ -46,20 +46,73 @@ export function Strip() {
   )
 }
 
-function Problems() {
-  const validation = useWorkflowStore((s) => s.validation)
-  const checking = useWorkflowStore((s) => s.checking)
-  const focusNode = useWorkflowStore((s) => s.focusNode)
-  const nodes = useWorkflowStore((s) => s.nodes)
+// A step's name as people see it on the canvas.
+function useLabelOf() {
   const definitionFor = useWorkflowStore((s) => s.definitionFor)
-  if (!validation) return <p className="text-sm text-ink-muted">{checking ? 'Checking…' : 'Not checked yet.'}</p>
-  if (validation.problems.length === 0)
+  return (node) => definitionFor(node)?.label ?? 'This step'
+}
+
+const Name = ({ children }) => <strong className="font-semibold text-ink">“{children}”</strong>
+
+// The guide bar.
+function NextStep() {
+  const validation = useWorkflowStore((s) => s.validation)
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const edges = useWorkflowStore((s) => s.edges)
+  const showMe = useWorkflowStore((s) => s.showMe)
+  const labelOf = useLabelOf()
+
+  if (!validation) return <p className="text-sm text-ink-muted">Checking your workflow…</p>
+
+  const step = nextStep(validation, nodes, edges, labelOf)
+  if (!step)
     return (
-      <p className="flex items-center gap-1.5 text-sm text-success">
-        <Check size={15} aria-hidden="true" />
-        No problems found. This automation is ready to run.
+      <p className="flex items-center gap-2 rounded-lg border border-success/30 bg-success-tint px-3 py-2 text-sm font-medium text-success">
+        <Check size={16} aria-hidden="true" />
+        All set. Press Run to try it.
       </p>
     )
+
+  let sentence
+  if (step.kind === 'connect' && step.fromLabel)
+    sentence = (
+      <>
+        Connect <Name>{step.label}</Name> to <Name>{step.fromLabel}</Name>: drag from the right dot of <Name>{step.fromLabel}</Name> to the left dot of <Name>{step.label}</Name>.
+      </>
+    )
+  else sentence = step.message
+
+  const left = stepsNeedingWork(validation)
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-accent/20 bg-mist px-3 py-2">
+      <Lightbulb size={16} aria-hidden="true" className="shrink-0 text-accent" />
+      <p className="min-w-0 flex-1 text-sm text-ink">
+        <span className="font-semibold">Next step: </span>
+        {sentence}
+        {left > 1 && <span className="text-ink-muted"> ({left} steps still need something.)</span>}
+      </p>
+      {step.nodeId && (
+        <button
+          type="button"
+          onClick={() => showMe(step.nodeId)}
+          className="flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-sm font-medium text-paper hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Show me <ArrowRight size={14} aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  )
+}
+
+const LEVEL_ORDER = { error: 0, todo: 1, warning: 2 }
+
+function Problems() {
+  const validation = useWorkflowStore((s) => s.validation)
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const definitionFor = useWorkflowStore((s) => s.definitionFor)
+  const showMe = useWorkflowStore((s) => s.showMe)
+  if (!validation) return null
+  if (validation.problems.length === 0) return <p className="text-sm text-ink-muted">Nothing to sort out.</p>
 
   // Problems for the same step sit together; ones about the whole workflow come first.
   const groups = new Map()
@@ -70,22 +123,13 @@ function Problems() {
   }
   const ordered = [...groups.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0))
 
-  const onlySetup = validation.problems.every(isSetupProblem)
-  const steps = ordered.filter(([id]) => id !== '').length
-
   return (
     <div className="space-y-3">
-      {onlySetup && (
-        <p className="text-sm text-ink-muted">
-          {steps === 1 ? 'One step needs setting up' : `${steps} steps need setting up`} before this workflow can run.
-        </p>
-      )}
       {ordered.map(([nodeId, problems]) => {
         const node = nodes.find((n) => n.id === nodeId)
         const definition = node ? definitionFor(node) : null
-        const fieldLabel = (key) => definition?.fields.find((f) => f.key === key)?.label
-        const { todos, fixes } = sortStepProblems(problems, fieldLabel)
-        const jump = () => node && focusNode(nodeId)
+        const jump = () => node && showMe(nodeId)
+        const sorted = [...problems].sort((a, b) => (LEVEL_ORDER[a.level] ?? 3) - (LEVEL_ORDER[b.level] ?? 3))
         return (
           <section key={nodeId || 'workflow'}>
             <button
@@ -103,27 +147,15 @@ function Problems() {
               {definition?.label ?? 'Whole workflow'}
             </button>
             <ul className="space-y-0.5 pl-8">
-              {todos.map((text) => (
-                <li key={text}>
-                  <button
-                    type="button"
-                    onClick={jump}
-                    className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    <StatusLabel tone="neutral">To do</StatusLabel>
-                    <span className="text-ink">{text}</span>
-                  </button>
-                </li>
-              ))}
-              {fixes.map((p, i) => (
+              {sorted.map((p, i) => (
                 <li key={i}>
                   <button
                     type="button"
-                    disabled={!p.node_id}
+                    disabled={!node}
                     onClick={jump}
                     className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
                   >
-                    <StatusLabel tone={p.level === 'error' ? 'error' : 'warning'}>{p.level === 'error' ? 'Fix' : 'Note'}</StatusLabel>
+                    <StatusLabel tone={LEVEL_TONE[p.level] ?? 'neutral'}>{LEVEL_WORDS[p.level] ?? 'Note'}</StatusLabel>
                     <span className="text-ink">{p.message}</span>
                   </button>
                 </li>
@@ -148,7 +180,7 @@ function RunProgress() {
   const nodes = useWorkflowStore((s) => s.nodes)
   const definitionFor = useWorkflowStore((s) => s.definitionFor)
   const focusNode = useWorkflowStore((s) => s.focusNode)
-  if (!run) return <p className="text-sm text-ink-muted">Press Run to try this automation.</p>
+  if (!run) return <p className="text-sm text-ink-muted">You haven't run this yet. When it's ready, press Run to try it.</p>
   const labelOf = (id) => {
     const node = nodes.find((n) => n.id === id)
     return node ? definitionFor(node)?.label ?? id : id
@@ -156,7 +188,6 @@ function RunProgress() {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2 text-sm">
-        <span className="text-ink">Latest run</span>
         <StatusLabel status={run.status} />
         {run.duration_ms != null && <span className="font-mono text-xs text-ink-muted">{(run.duration_ms / 1000).toFixed(1)} s</span>}
         {RUN_DONE.includes(run.status) && (
@@ -191,13 +222,14 @@ export default function StatusRow() {
           <button type="button" onClick={dismiss} className="font-mono text-xs underline">Dismiss</button>
         </p>
       )}
+      <NextStep />
       <div className="grid gap-4 md:grid-cols-2">
-        <section aria-label="Problems">
-          <h3 className="mb-1 font-mono text-xs uppercase tracking-wide text-ink-muted">Problems</h3>
+        <section aria-label="Everything to sort out">
+          <h3 className="mb-1 font-mono text-xs uppercase tracking-wide text-ink-muted">Everything to sort out</h3>
           <Problems />
         </section>
-        <section aria-label="Run">
-          <h3 className="mb-1 font-mono text-xs uppercase tracking-wide text-ink-muted">Run</h3>
+        <section aria-label="Latest run">
+          <h3 className="mb-1 font-mono text-xs uppercase tracking-wide text-ink-muted">Latest run</h3>
           <RunProgress />
         </section>
       </div>
