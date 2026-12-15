@@ -1,56 +1,57 @@
 // Create an account. Supabase emails a confirmation link; login works only after it is clicked.
 // The profile row is created in the database when the account is created (Ifra's table trigger).
-import { useState } from 'react'
+//
+// Checks (lead, 15 Dec): each field is checked when the user leaves it, and once
+// flagged it is re-checked as they type, so the message clears as soon as it's fixed.
+// The password shows a live checklist from the moment the field is focused.
+// Submitting checks everything and puts the cursor in the first field to fix.
+import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
+import EmailField from '@/components/auth/EmailField'
+import PasswordChecklist from '@/components/auth/PasswordChecklist'
 import { Button, Notice, TextField } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
-import { authMessage, isEmail, passwordProblem, PASSWORD_MIN } from '@/lib/authErrors'
+import { authMessage, emailProblem, nameProblem, passwordProblem } from '@/lib/authErrors'
+import { afterLogin } from '@/lib/onboarding'
 import { supabase } from '@/lib/supabase'
+import useFieldChecks from '@/lib/useFieldChecks'
 
+const CHECKS = {
+  fullName: (v) => nameProblem(v),
+  email: (v) => emailProblem(v),
+  password: (v) => passwordProblem(v),
+  confirm: (v, all) => (!v ? 'Type your password again.' : v !== all.password ? "The passwords don't match." : ''),
+}
 
 export default function SignUpPage() {
   const { user } = useAuth()
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirm: '' })
-  const [errors, setErrors] = useState({})
+  const form = useRef(null)
+  const f = useFieldChecks({ fullName: '', email: '', password: '', confirm: '' }, CHECKS)
+  const [showRules, setShowRules] = useState(false)
   const [formError, setFormError] = useState('')
   const [sentTo, setSentTo] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (user) return <Navigate to="/home" replace />
-
-  const set = (key) => (e) => {
-    const value = e.target.value
-    const next = { ...form, [key]: value }
-    setForm(next)
-    // Inline checks while typing: the password rule, and the match once both are filled.
-    if (key === 'password' || key === 'confirm') {
-      setErrors((old) => ({
-        ...old,
-        password: next.password ? passwordProblem(next.password) : '',
-        confirm: next.confirm && next.confirm !== next.password ? 'The passwords do not match.' : '',
-      }))
-    }
-  }
+  if (user) return <Navigate to={afterLogin(user)} replace />
 
   async function onSubmit(e) {
     e.preventDefault()
-    const next = {}
-    if (!form.fullName.trim()) next.fullName = 'Enter your name.'
-    if (!isEmail(form.email)) next.email = 'Enter a valid email address.'
-    if (passwordProblem(form.password)) next.password = passwordProblem(form.password)
-    if (form.confirm !== form.password) next.confirm = 'The passwords do not match.'
-    setErrors(next)
     setFormError('')
-    if (Object.keys(next).length) return
+    const firstBad = f.checkAll()
+    if (firstBad) {
+      if (firstBad === 'password') setShowRules(true)
+      form.current?.querySelector(`[name="${firstBad}"]`)?.focus()
+      return
+    }
 
     setLoading(true)
     const { data, error } = await supabase.auth.signUp({
-      email: form.email.trim(),
-      password: form.password,
+      email: f.values.email.trim(),
+      password: f.values.password,
       options: {
         data: {
-          full_name: form.fullName.trim(),
+          full_name: f.values.fullName.trim(),
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
         emailRedirectTo: `${window.location.origin}/login`,
@@ -63,14 +64,14 @@ export default function SignUpPage() {
     if (data.user && data.user.identities?.length === 0) {
       return setFormError('An account with this email already exists. Try logging in instead.')
     }
-    setSentTo(form.email.trim())
+    setSentTo(f.values.email.trim())
   }
 
   if (sentTo) {
     return (
       <AuthCard title="Check your email" footer={<Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Back to log in</Link>}>
         <Notice tone="success">
-          We sent a confirmation link to <strong>{sentTo}</strong>. Click it, then log in.
+          We sent a confirmation link to <strong>{sentTo}</strong>. Click it, then log in. A few quick questions will help Droplet suggest where to start.
         </Notice>
       </AuthCard>
     )
@@ -79,27 +80,55 @@ export default function SignUpPage() {
   return (
     <AuthCard
       title="Create your account"
-      subtitle="Build automations without writing code."
+      subtitle="It takes a minute. No credit card, no code."
       footer={
         <>
           Already have an account? <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/login">Log in</Link>
         </>
       }
     >
-      <form className="space-y-4" onSubmit={onSubmit} noValidate>
+      <form ref={form} className="space-y-4" onSubmit={onSubmit} noValidate>
         {formError && <Notice tone="error">{formError}</Notice>}
-        <TextField label="Your name" autoComplete="name" value={form.fullName} onChange={set('fullName')} error={errors.fullName} />
-        <TextField label="Email" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
         <TextField
-          label="Password"
+          label="Your name"
+          name="fullName"
+          autoComplete="name"
+          value={f.values.fullName}
+          onChange={f.change('fullName')}
+          onBlur={f.blur('fullName')}
+          error={f.errors.fullName}
+        />
+        <EmailField
+          value={f.values.email}
+          onChange={f.change('email')}
+          onBlur={f.blur('email')}
+          error={f.errors.email}
+          onAccept={(email) => f.set('email', email)}
+        />
+        <div className="space-y-1">
+          <TextField
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            value={f.values.password}
+            onChange={f.change('password')}
+            onFocus={() => setShowRules(true)}
+            onBlur={f.blur('password')}
+            error={f.errors.password}
+          />
+          {(showRules || f.values.password) && <PasswordChecklist value={f.values.password} />}
+        </div>
+        <TextField
+          label="Type the password again"
+          name="confirm"
           type="password"
           autoComplete="new-password"
-          value={form.password}
-          onChange={set('password')}
-          error={errors.password}
-          hint={`At least ${PASSWORD_MIN} characters.`}
+          value={f.values.confirm}
+          onChange={f.change('confirm')}
+          onBlur={f.blur('confirm')}
+          error={f.errors.confirm}
         />
-        <TextField label="Type the password again" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
         <Button type="submit" className="w-full" loading={loading}>Create account</Button>
       </form>
     </AuthCard>

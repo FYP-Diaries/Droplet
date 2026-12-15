@@ -31,6 +31,14 @@ export default function FormDrawerPreview() {
           nodes: SAMPLE_NODES,
           edges: SAMPLE_EDGES,
           markChanged: () => {}, // the preview never saves
+          // Sample problems, so the top of the form shows a "To do" and a "Fix" (demo-eve F3).
+          validation: {
+            is_valid: false,
+            problems: [
+              { level: 'todo', code: 'missing_field', message: 'Fill in Channel in “Send a message to a channel”.', node_id: 'slack', field: 'channel' },
+              { level: 'error', code: 'bad_reference', message: 'The message uses a value from a step that runs later. Pick a value from an earlier step.', node_id: 'slack', field: 'message' },
+            ],
+          },
         })
         useWorkflowStore.getState().selectNode(step)
         setReady(true)

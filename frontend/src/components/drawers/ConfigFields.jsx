@@ -29,7 +29,9 @@ function Toggle({ checked, onChange, a11y }) {
 }
 
 // A dropdown filled from an app (e.g. Slack channels), with loading and error states.
-function RemoteSelect({ source, connectionId, value, onChange, a11y }) {
+// loadingText and fallbackText come from the catalogue. With a fallback (an
+// optional field such as a Drive folder) a failed list is a calm note, not an error.
+function RemoteSelect({ source, connectionId, value, onChange, a11y, loadingText, fallbackText }) {
   const [state, setState] = useState({ status: 'loading', options: [], message: '' })
   const [attempt, setAttempt] = useState(0)
 
@@ -54,8 +56,25 @@ function RemoteSelect({ source, connectionId, value, onChange, a11y }) {
   if (state.status === 'loading') {
     return (
       <select {...a11y} disabled className={`${a11y.className} text-ink-muted`}>
-        <option>Loading the list…</option>
+        <option>{loadingText ?? 'Loading the list…'}</option>
       </select>
+    )
+  }
+  if (state.status === 'error' && fallbackText) {
+    return (
+      <div className="space-y-1 rounded-md border border-line bg-paper px-3 py-2 text-sm text-ink" role="status">
+        <p>{fallbackText}</p>
+        <button
+          type="button"
+          className="cursor-pointer font-semibold text-accent underline-offset-4 hover:underline"
+          onClick={() => {
+            setState({ status: 'loading', options: [], message: '' })
+            setAttempt((n) => n + 1)
+          }}
+        >
+          Try loading them again
+        </button>
+      </div>
     )
   }
   if (state.status === 'error') {
@@ -199,7 +218,17 @@ export default function ConfigField({ field, value, error, onChange, results, co
         )
       }
       case 'remote_select':
-        return <RemoteSelect source={field.options_source} connectionId={connectionId} value={value} onChange={onChange} a11y={a11y} />
+        return (
+          <RemoteSelect
+            source={field.options_source}
+            connectionId={connectionId}
+            value={value}
+            onChange={onChange}
+            a11y={a11y}
+            loadingText={field.loading_text}
+            fallbackText={field.fallback_text}
+          />
+        )
       case 'connection':
         return <ConnectionNote ready={appReady} appLabel={appLabel} />
       case 'time':

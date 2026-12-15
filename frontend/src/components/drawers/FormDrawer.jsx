@@ -8,10 +8,14 @@
 //      canvas auto-save picks it up. There is no Save button in the form.
 //   3. After each change (a short pause, so it doesn't fire on every key) the
 //      values are checked by the backend, with the same rules the workflow
-//      check uses. Messages show under a field once the user has touched it,
+//      check uses. Messages show under a field once the user has left it,
 //      and the header always says how many settings still need attention.
 //   4. Close deselects the step. Delete step asks to confirm inline (no pop-up),
 //      then removes the step and its wires.
+//   6. The top of the form lists the step's problems from the workflow check
+//      (Ifra's validation, via the store) in plain sentences: "Fix" in red for
+//      real mistakes, "To do" in amber for setup that isn't finished, "Note" in grey.
+//      Each field's own message shows under it once the user has left the field.
 //   5. The header shows the app's logo (or the step's icon) and the step's name,
 //      and the fields are grouped under plain headings: Account, Settings and
 //      "If it fails" (UI direction v2, Fayzan item 5).
@@ -87,6 +91,35 @@ function DeleteStep({ onDelete }) {
   )
 }
 
+// The step's problems from the last workflow check (Ifra's validation, via the
+// store): { level: "todo" | "error" | "warning", message, node_id, field }.
+// The messages are already plain sentences that say what to do.
+const LEVELS = [
+  ['error', 'Fix', 'bg-error-tint', 'bg-error'],
+  ['todo', 'To do', 'bg-warning-tint', 'bg-warning'],
+  ['warning', 'Note', 'bg-paper', 'bg-ink-muted'],
+]
+
+function StepProblems({ nodeId }) {
+  const all = useWorkflowStore((s) => s.validation?.problems)
+  const mine = (all ?? []).filter((p) => p.node_id === nodeId)
+  if (mine.length === 0) return null
+  return (
+    <ul className="space-y-1.5" aria-label="What this step still needs">
+      {LEVELS.flatMap(([level, word, tint, pill]) =>
+        mine
+          .filter((p) => (p.level ?? 'error') === level)
+          .map((p, i) => (
+            <li key={`${level}-${p.code}-${p.field ?? ''}-${i}`} className={`flex items-start gap-2 rounded-md px-3 py-2 text-sm text-ink ${tint}`}>
+              <span className={`mt-0.5 shrink-0 rounded-full px-2 py-px text-[11px] font-semibold text-white ${pill}`}>{word}</span>
+              <span>{p.message}</span>
+            </li>
+          )),
+      )}
+    </ul>
+  )
+}
+
 function StepForm({ node, definition }) {
   const nodes = useWorkflowStore((s) => s.nodes)
   const edges = useWorkflowStore((s) => s.edges)
@@ -124,9 +157,11 @@ function StepForm({ node, definition }) {
   function change(key, value) {
     const next = { ...config, [key]: value }
     setConfig(next)
-    setTouched((t) => new Set(t).add(key))
     updateNodeConfig(node.id, next)
   }
+  // A field is checked when the user leaves it. After that its message follows
+  // every change, so it clears the moment the value is fixed.
+  const leave = (key) => setTouched((t) => (t.has(key) ? t : new Set(t).add(key)))
 
   const visible = definition.fields.filter((f) => isVisible(f, config, definition.fields))
   const openProblems = Object.keys(errors).filter((k) => visible.some((f) => f.key === k)).length
@@ -143,6 +178,8 @@ function StepForm({ node, definition }) {
         {checking && <span className="font-mono text-xs text-ink-muted">Checking…</span>}
       </div>
 
+      <StepProblems nodeId={node.id} />
+
       {visible.length === 0 && <p className="text-sm text-ink-muted">This step has no settings. It is ready to use.</p>}
 
       {GROUPS.map(([group, heading]) => {
@@ -152,8 +189,8 @@ function StepForm({ node, definition }) {
           <fieldset key={group} className="space-y-4">
             <legend className="mb-3 w-full border-b border-line pb-1 text-sm font-semibold text-ink">{heading}</legend>
             {fields.map((field) => (
+              <div key={field.key} onBlur={() => leave(field.key)}>
               <ConfigField
-                key={field.key}
                 field={field}
                 value={config[field.key] ?? (field.default ?? undefined)}
                 error={touched.has(field.key) ? errors[field.key] : undefined}
@@ -164,6 +201,7 @@ function StepForm({ node, definition }) {
                 appLabel={appLabel}
                 operators={operators}
               />
+              </div>
             ))}
           </fieldset>
         )

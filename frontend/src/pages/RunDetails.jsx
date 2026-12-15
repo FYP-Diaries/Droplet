@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import AppIcon from '@/components/common/AppIcon'
+import DropletMark from '@/components/brand/DropletMark'
 import { Notice, StatusLabel } from '@/components/ui'
 import ValueList from '@/components/runs/ValueList'
 import { KINDS, typeIdFor } from '@/lib/nodeKinds'
@@ -145,6 +146,7 @@ export default function RunDetails() {
   const results = orderedResults(run)
   const runInfo = run.error_category ? catalogue[run.error_category] : null
   const going = !RUN_FINISHED.includes(run.status)
+  const doneCount = results.filter((r) => r.status === 'success').length
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-8">
@@ -169,14 +171,31 @@ export default function RunDetails() {
         )}
       </header>
 
-      {run.status === 'failed' && (
-        <div className="space-y-1 rounded-md border border-error/30 bg-error-tint px-4 py-3 text-error" role="alert">
-          <p className="font-semibold">{runInfo?.title ?? 'This run failed'}</p>
-          {run.error_summary && <p className="text-sm">{run.error_summary}</p>}
-          {runInfo && <p className="text-sm text-ink">{runInfo.what_to_do}</p>}
+      {run.status === 'success' && (
+        <div className="fade-in flex items-center gap-4 rounded-md border border-success/30 bg-success-tint px-4 py-3" role="status">
+          <DropletMark size={32} />
+          <div>
+            <p className="font-semibold text-ink">Your drop landed</p>
+            <p className="text-sm text-ink-muted">
+              {doneCount === 1 ? 'The step finished' : `All ${doneCount} steps finished`}
+              {run.duration_ms != null ? ` in ${durationWords(run.duration_ms)}` : ''}. Open a step below to see what it did.
+            </p>
+          </div>
         </div>
       )}
-      {run.status === 'timed_out' && <Notice tone="error">This run stopped because it took longer than 3 minutes.</Notice>}
+      {run.status === 'failed' && (
+        <div className="space-y-2 rounded-md border border-error/30 bg-error-tint px-4 py-3" role="alert">
+          <p className="text-xs font-semibold tracking-wide text-error uppercase">Here's what went wrong and how to fix it</p>
+          <p className="font-semibold text-error">{runInfo?.title ?? 'This run stopped at a step'}</p>
+          {run.error_summary && <p className="text-sm text-error">{run.error_summary}</p>}
+          {runInfo && <p className="text-sm text-ink"><span className="font-semibold">How to fix it: </span>{runInfo.what_to_do}</p>}
+        </div>
+      )}
+      {run.status === 'timed_out' && (
+        <Notice tone="error">
+          Here's what went wrong: this run took longer than 3 minutes, so Droplet stopped it. Try again, or split the work into smaller workflows.
+        </Notice>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-ink">Steps</h2>

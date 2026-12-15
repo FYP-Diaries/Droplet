@@ -1,22 +1,51 @@
-// Public landing page (UI direction v2, Fayzan items 1 and 2).
+// Public landing page (UI direction v2, Fayzan items 1 and 2; more personality in demo-eve F5).
 // It opens for everyone. A logged-in visitor stays here and sees
 // "Go to your dashboard" instead of "Log in" and "Sign up".
-// Hero with the drop and ripple, a three-step "how it works", template cards
-// with app logos and a small ripple on hover, then a footer.
-import { useEffect, useState } from 'react'
+// From the top: a bold hero with the drop and ripple, a strip of the apps it works
+// with, a live demo (a trigger wires itself to Slack and the message lands), how it
+// works in 3 steps that rise in as you scroll, template cards, and a closing
+// sign-up band. Everything stacks into one column on a phone.
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Wordmark } from '@/components/brand/DropletMark'
+import { ArrowRight, ClipboardList, LayoutTemplate, Play } from 'lucide-react'
+import DropletMark, { Wordmark } from '@/components/brand/DropletMark'
 import AppIcon from '@/components/common/AppIcon'
+import DemoCanvas from '@/components/landing/DemoCanvas'
 import { useAuth } from '@/context/AuthContext'
 import { appName } from '@/lib/apps'
 import usePageTitle from '@/lib/usePageTitle'
 import { appsInWords, listTemplates } from '@/services/templateService'
 
 const STEPS = [
-  ['Pick a template', 'Start from a ready-made automation, or a blank page.'],
-  ['Fill in a simple form', 'Choose the Slack channel, the sheet or the folder from simple lists.'],
-  ['Press Run', 'Droplet does the work and shows what happened at every step, in plain words.'],
+  ['Pick a template', 'Start from a ready-made automation, or a blank page.', LayoutTemplate],
+  ['Fill in a simple form', 'Choose the Slack channel, the sheet or the folder from simple lists.', ClipboardList],
+  ['Press Run', 'Droplet does the work and shows what happened at every step, in plain words.', Play],
 ]
+
+// The apps Droplet can use today. Only these, so the strip never promises more.
+const LIVE_APPS = ['slack', 'google_sheets', 'google_drive']
+
+// Adds "is-in" once the element scrolls into view, so .reveal can rise in.
+function useReveal() {
+  const ref = useRef(null)
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return setShown(true)
+    const watcher = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true)
+          watcher.disconnect()
+        }
+      },
+      { threshold: 0.15 },
+    )
+    watcher.observe(el)
+    return () => watcher.disconnect()
+  }, [])
+  return [ref, shown]
+}
 
 const buttonPrimary = 'press inline-block bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover active:bg-accent-pressed'
 const buttonSecondary = 'press inline-block bg-card px-4 py-2 text-sm font-semibold text-ink hover:bg-mist'
@@ -116,19 +145,23 @@ function RippleArt() {
 
 function Hero({ loggedIn }) {
   return (
-    <section className="mx-auto flex max-w-6xl flex-col-reverse items-center gap-10 px-6 py-16 sm:py-24 md:flex-row md:justify-between">
+    <section className="mx-auto flex max-w-6xl flex-col-reverse items-center gap-10 px-6 pt-14 pb-10 sm:pt-20 md:flex-row md:justify-between">
       <div className="max-w-2xl">
-        <h1 className="font-heading text-[36px] leading-tight text-ink sm:text-[52px]">
+        <p className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-ink-muted">
+          <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" /> No code. Just a short form.
+        </p>
+        <h1 className="mt-5 font-heading text-[40px] leading-[1.05] tracking-tight text-ink sm:text-[64px]">
           Let your apps do the{' '}
           <span className="underline decoration-sun decoration-[6px] underline-offset-[8px]">busywork</span>.
         </h1>
         <p className="mt-6 max-w-xl text-lg text-ink-muted">
           Droplet connects the apps you already use, like Slack, Google Sheets and Google Drive, and runs simple tasks for you. You build them by picking from lists, with no code.
         </p>
-        <div className="mt-10">
-          <Link to={loggedIn ? '/home' : '/signup'} className={buttonPrimary}>
-            {loggedIn ? 'Go to your dashboard' : 'Start building'}
+        <div className="mt-10 flex flex-wrap items-center gap-4">
+          <Link to={loggedIn ? '/home' : '/signup'} className={`${buttonPrimary} inline-flex items-center gap-2 px-6 py-3 text-base`}>
+            {loggedIn ? 'Go to your dashboard' : 'Start building'} <ArrowRight size={18} aria-hidden="true" />
           </Link>
+          <a href="#see-it-run" className="text-sm font-semibold text-ink hover:text-accent">See it run</a>
         </div>
       </div>
       <RippleArt />
@@ -136,16 +169,55 @@ function Hero({ loggedIn }) {
   )
 }
 
+function AppStrip() {
+  return (
+    <section aria-label="Apps Droplet works with" className="mx-auto max-w-6xl px-6 pb-12">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-ink-muted">
+        <span className="font-semibold text-ink">Works with</span>
+        {LIVE_APPS.map((p) => (
+          <span key={p} className="inline-flex items-center gap-2 font-semibold text-ink">
+            <AppIcon provider={p} size={20} tile={false} /> {appName(p)}
+          </span>
+        ))}
+        <span>More apps on the way</span>
+      </div>
+    </section>
+  )
+}
+
+function SeeItRun() {
+  return (
+    <section id="see-it-run" className="mx-auto max-w-6xl scroll-mt-6 px-6 pb-16">
+      <div className="hold overflow-hidden bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+          <p className="text-sm font-semibold text-ink">Morning update to Slack</p>
+          <p className="font-mono text-xs text-ink-muted">This is what a run looks like</p>
+        </div>
+        <div className="bg-paper p-3 sm:p-6">
+          <div className="mx-auto max-w-3xl">
+            <DemoCanvas />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function HowItWorks() {
+  const [ref, shown] = useReveal()
   return (
     <section id="how-it-works" className="border-y border-line bg-card">
       <div className="mx-auto max-w-6xl px-6 py-16">
-        <h2 className="font-heading text-2xl text-ink">How it works</h2>
-        <ol className="mt-8 grid gap-10 sm:grid-cols-3">
-          {STEPS.map(([title, text], i) => (
-            <li key={title} className="space-y-2">
-              <p className="flex h-9 w-9 items-center justify-center rounded-full bg-mist font-mono text-sm font-semibold text-accent-pressed">{i + 1}</p>
-              <h3 className="text-lg">{title}</h3>
+        <h2 className="font-heading text-3xl text-ink">How it works</h2>
+        <ol ref={ref} className="relative mt-10 grid gap-10 sm:grid-cols-3">
+          <span className="absolute top-6 right-[16%] left-[16%] hidden border-t-2 border-dashed border-line sm:block" aria-hidden="true" />
+          {STEPS.map(([title, text, Icon], i) => (
+            <li key={title} className={`reveal relative space-y-3 ${shown ? 'is-in' : ''}`} style={{ transitionDelay: `${i * 180}ms` }}>
+              <p className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-white shadow-[var(--shadow-soft)]">
+                <Icon size={22} aria-hidden="true" />
+                <span className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-card font-mono text-xs font-semibold text-ink">{i + 1}</span>
+              </p>
+              <h3 className="text-lg font-semibold">{title}</h3>
               <p className="text-ink-muted">{text}</p>
             </li>
           ))}
@@ -217,7 +289,7 @@ function Templates({ loggedIn }) {
   return (
     <section id="templates" className="mx-auto max-w-6xl px-6 py-16">
       <h2 className="font-heading text-2xl text-ink">Start from a template</h2>
-      <p className="mt-2 text-ink-muted">Each one is ready to run once you pick your channel, sheet or page.</p>
+      <p className="mt-2 text-ink-muted">Each one is ready to run once you pick your channel, sheet or folder.</p>
       {state.loading && <p className="mt-8 text-ink-muted">Loading templates…</p>}
       {state.failed && <p className="mt-8 text-ink-muted">Templates can't be shown right now. Sign up to see them all.</p>}
       {!state.loading && !state.failed && state.templates.length === 0 && (
@@ -228,6 +300,28 @@ function Templates({ loggedIn }) {
           {state.templates.map((t) => <TemplateCard key={t.template_id} template={t} loggedIn={loggedIn} />)}
         </ul>
       )}
+    </section>
+  )
+}
+
+function SignUpBand({ loggedIn }) {
+  return (
+    <section className="bg-pine text-white">
+      <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-6 py-14 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <DropletMark size={44} light />
+          <div>
+            <h2 className="font-heading text-3xl">Your first automation is two minutes away.</h2>
+            <p className="mt-1 text-white/75">Pick a template, fill in a short form, press Run.</p>
+          </div>
+        </div>
+        <Link
+          to={loggedIn ? '/home' : '/signup'}
+          className="press inline-flex shrink-0 items-center gap-2 bg-card px-6 py-3 font-semibold text-ink hover:bg-mist"
+        >
+          {loggedIn ? 'Go to your dashboard' : 'Create your account'} <ArrowRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
     </section>
   )
 }
@@ -261,8 +355,11 @@ export default function LandingPage() {
       <Nav loggedIn={loggedIn} />
       <main>
         <Hero loggedIn={loggedIn} />
+        <AppStrip />
+        <SeeItRun />
         <HowItWorks />
         <Templates loggedIn={loggedIn} />
+        <SignUpBand loggedIn={loggedIn} />
       </main>
       <Footer loggedIn={loggedIn} />
     </div>

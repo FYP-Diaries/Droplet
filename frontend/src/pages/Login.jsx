@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
+import EmailField from '@/components/auth/EmailField'
 import { Button, Notice, TextField } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
-import { authMessage, isEmail } from '@/lib/authErrors'
+import { authMessage, emailProblem } from '@/lib/authErrors'
+import { afterLogin } from '@/lib/onboarding'
 import { supabase } from '@/lib/supabase'
 
 export default function LoginPage() {
@@ -19,13 +21,21 @@ export default function LoginPage() {
   const [notice, setNotice] = useState(location.state?.notice ?? '')
   const [loading, setLoading] = useState(false)
 
-  const goTo = location.state?.from ?? '/home'
-  if (user) return <Navigate to={goTo} replace />
+  // First login goes to the onboarding survey (/welcome), later ones to where they were headed.
+  const from = location.state?.from
+  if (user) return <Navigate to={afterLogin(user, from)} replace />
+
+  // The email is checked when the user leaves the field; once flagged, as they type.
+  const emailBlur = () => setErrors((o) => ({ ...o, email: emailProblem(email) }))
+  const emailChange = (value) => {
+    setEmail(value)
+    if (errors.email) setErrors((o) => ({ ...o, email: emailProblem(value) }))
+  }
 
   async function onSubmit(e) {
     e.preventDefault()
     const next = {}
-    if (!isEmail(email)) next.email = 'Enter a valid email address.'
+    if (emailProblem(email)) next.email = emailProblem(email)
     if (!password) next.password = 'Enter your password.'
     setErrors(next)
     setFormError('')
@@ -34,14 +44,14 @@ export default function LoginPage() {
     if (Object.keys(next).length) return
 
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     setLoading(false)
     if (error) {
       setUnconfirmed(/email not confirmed/i.test(error.message))
       setFormError(authMessage(error))
       return
     }
-    navigate(goTo, { replace: true })
+    navigate(afterLogin(data.user, from), { replace: true })
   }
 
   async function resendConfirmation() {
@@ -82,7 +92,7 @@ export default function LoginPage() {
             )}
           </Notice>
         )}
-        <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <EmailField value={email} onChange={(e) => emailChange(e.target.value)} onBlur={emailBlur} error={errors.email} onAccept={emailChange} />
         <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
         <div className="text-right text-sm">
           <Link className="font-semibold text-accent underline-offset-4 hover:underline" to="/reset-password">Forgot your password?</Link>

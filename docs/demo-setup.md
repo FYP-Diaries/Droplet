@@ -19,7 +19,9 @@ Work through this list once, top to bottom, on the laptop used for the demo.
 
 1. Database tables and security rules: apply Ifra's SQL files (001 to 004) in the
    Supabase SQL editor, in order.
-2. **Authentication → Providers → Email**: confirm email ON, minimum password length **8**.
+2. **Authentication → Providers → Email**: confirm email ON, minimum password length **8**, and
+   **Password requirements = Lowercase, uppercase letters, digits and symbols**. This matches the
+   checklist on the sign-up screen, so Supabase and Droplet ask for the same thing.
 3. **Authentication → URL Configuration**: add `http://localhost:5173/login` to Redirect URLs.
 4. **Authentication → Email Templates → Reset password**: the message must contain `{{ .Token }}`
    so the email shows the code the reset screen asks for.

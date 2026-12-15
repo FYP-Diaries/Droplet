@@ -391,3 +391,230 @@
     display: none;
   }
 }
+/*
+ * Demo-eve F5 motion. Like the ripple, it keeps playing when the device asks for
+ * less motion, because it is slow and the lead wants it visible in the demo.
+ *   brand-drop, brand-ring : the floating drop on the login and sign-up panel
+ *   demo-*                 : the landing page's live demo (components/landing/DemoCanvas.jsx), a 10 s loop
+ *   reveal                 : the "How it works" steps rising in as they scroll into view
+ */
+@layer components {
+  .brand-drop {
+    animation: brand-drop 4s ease-in-out infinite;
+  }
+  @keyframes brand-drop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  .brand-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: brand-ring 3.6s ease-out infinite;
+  }
+  @keyframes brand-ring {
+    0% {
+      transform: scale(0.2);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+
+  .demo-wire {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: demo-wire 10s ease-in-out infinite;
+  }
+  @keyframes demo-wire {
+    0%,
+    8% {
+      stroke-dashoffset: 1;
+      opacity: 1;
+    }
+    20%,
+    90% {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+    97%,
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  .demo-pulse {
+    offset-distance: 0%;
+    opacity: 0;
+    animation: demo-pulse 10s ease-in-out infinite;
+  }
+  @keyframes demo-pulse {
+    0%,
+    20% {
+      offset-distance: 0%;
+      opacity: 0;
+    }
+    21% {
+      opacity: 1;
+    }
+    31% {
+      offset-distance: 100%;
+      opacity: 1;
+    }
+    33%,
+    100% {
+      offset-distance: 100%;
+      opacity: 0;
+    }
+  }
+  .demo-press {
+    opacity: 0;
+    animation: demo-press 10s ease-out infinite;
+  }
+  @keyframes demo-press {
+    0%,
+    2% {
+      opacity: 0;
+    }
+    4% {
+      opacity: 1;
+    }
+    12%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .demo-active {
+    opacity: 0;
+    animation: demo-active 10s ease-out infinite;
+  }
+  @keyframes demo-active {
+    0%,
+    31% {
+      opacity: 0;
+    }
+    34%,
+    90% {
+      opacity: 1;
+    }
+    97%,
+    100% {
+      opacity: 0;
+    }
+  }
+  .demo-check {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: demo-check 10s ease-out infinite;
+  }
+  @keyframes demo-check {
+    0%,
+    33% {
+      transform: scale(0);
+      opacity: 0;
+    }
+    37% {
+      transform: scale(1.2);
+      opacity: 1;
+    }
+    39%,
+    90% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    97%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  .demo-drop {
+    opacity: 0;
+    animation: demo-drop 10s infinite;
+  }
+  @keyframes demo-drop {
+    0%,
+    39% {
+      transform: translateY(-120px);
+      opacity: 0;
+    }
+    40% {
+      transform: translateY(-120px);
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+    }
+    46% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    47%,
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
+  .demo-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: demo-ring 10s ease-out infinite;
+  }
+  .demo-ring-late {
+    animation-delay: 0.35s;
+  }
+  @keyframes demo-ring {
+    0%,
+    46% {
+      transform: scale(0.08);
+      opacity: 0;
+    }
+    47% {
+      opacity: 0.8;
+    }
+    64%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  .demo-message {
+    opacity: 0;
+    animation: demo-message 10s ease-out infinite;
+  }
+  @keyframes demo-message {
+    0%,
+    48% {
+      opacity: 0;
+      translate: 0 10px;
+    }
+    56%,
+    90% {
+      opacity: 1;
+      translate: 0 0;
+    }
+    97%,
+    100% {
+      opacity: 0;
+      translate: 0 0;
+    }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out;
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+}

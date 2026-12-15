@@ -55,6 +55,10 @@ class FieldDef(BaseModel):
     placeholder: str | None = None
     options: list[Option] = Field(default_factory=list)
     options_source: str | None = None  # e.g. "slack.channels", only for remote_select
+    # remote_select only: what the dropdown says while it loads, and what it says
+    # (instead of an error) if the list can't load but the field can stay empty.
+    loading_text: str | None = None
+    fallback_text: str | None = None
     accepts_chips: bool = False
     default: str | int | bool | list[str] | None = None
     min: float | None = None  # numbers: smallest value; texts and lists: shortest length

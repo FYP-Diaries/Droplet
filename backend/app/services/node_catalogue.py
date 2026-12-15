@@ -241,6 +241,21 @@ TRIGGERS: list[NodeTypeDef] = [
 # ---------------------------------------------------------------- actions
 
 
+def _drive_folder(label: str) -> FieldDef:
+    """Where a Drive step saves. It is never required: empty means My Drive, so no
+    step ever has to create a folder first (the lead's 15 Dec bug report)."""
+    return FieldDef(
+        key="folder",
+        label=label,
+        kind="remote_select",
+        options_source="google_drive.folders",
+        default="root",
+        help="Pick one of your folders, or leave it on My Drive.",
+        loading_text="Loading your folders…",
+        fallback_text="We couldn't load your Drive folders. The file will go to My Drive.",
+    )
+
+
 def _action(
     provider: str,
     app_label: str,
@@ -395,9 +410,9 @@ ACTIONS: list[NodeTypeDef] = [
         "Google Drive",
         "upload_file",
         "Create a file",
-        "Saves text from earlier steps as a Google Doc or a text file in a Drive folder.",
+        "Saves text from earlier steps as a Google Doc or a text file. Saves into a folder you already have, or My Drive.",
         fields=[
-            FieldDef(key="folder", label="Folder", kind="remote_select", required=True, options_source="google_drive.folders"),
+            _drive_folder("Folder"),
             FieldDef(key="file_name", label="File name", kind="text", required=True, accepts_chips=True, max=200),
             FieldDef(
                 key="file_type",
@@ -420,12 +435,13 @@ ACTIONS: list[NodeTypeDef] = [
         "Google Drive",
         "create_folder",
         "Create a folder",
-        "Makes a new folder in Drive, inside a folder you pick.",
+        "Makes a new folder inside a folder you already have, or in My Drive. Only add this step when you want a new folder.",
         fields=[
-            FieldDef(key="folder", label="Put it in", kind="remote_select", required=True, options_source="google_drive.folders"),
+            _drive_folder("Put it in"),
             FieldDef(key="folder_name", label="Folder name", kind="text", required=True, accepts_chips=True, max=200),
         ],
         outputs=[
+            OutputDef(key="id", label="Folder ID", type="text"),
             OutputDef(key="url", label="Folder link", type="text"),
             OutputDef(key="name", label="Folder name", type="text"),
         ],

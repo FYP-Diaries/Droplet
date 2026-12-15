@@ -181,7 +181,7 @@ def test_create_file_as_a_google_doc(google):
         {"id": "d1", "name": "Daily notes", "webViewLink": "https://docs.google.com/document/d/d1"},
     )
     out = run_action("google_drive", "upload_file", {"folder": "f1", "file_name": "Daily notes", "file_type": "doc", "content": "Line one\nLine two"}, None)
-    assert out == {"file_id": "d1", "name": "Daily notes", "url": "https://docs.google.com/document/d/d1"}
+    assert out == {"id": "d1", "file_id": "d1", "name": "Daily notes", "url": "https://docs.google.com/document/d/d1"}
     upload = google[-1]
     assert upload.url.params["uploadType"] == "multipart"
     assert upload.headers["Content-Type"].startswith("multipart/related; boundary=")
@@ -202,6 +202,7 @@ def test_create_folder(google):
     google.routes[("POST", "www.googleapis.com/drive/v3/files")] = (200, {"id": "n1", "name": "Week 51", "webViewLink": "https://drive.google.com/drive/folders/n1"})
     out = run_action("google_drive", "create_folder", {"folder": "", "folder_name": "Week 51"}, None)
     assert out["url"].endswith("/n1")
+    assert out["id"] == "n1"  # a later step can save into the new folder
     assert json.loads(google[-1].content) == {"name": "Week 51", "mimeType": "application/vnd.google-apps.folder", "parents": ["root"]}
 
 
@@ -258,3 +259,38 @@ def test_network_failure(google, monkeypatch):
     with pytest.raises(ConnectorError) as err:
         run_action("google_drive", "create_folder", {"folder": "root", "folder_name": "x"}, None)
     assert err.value.category == "network"
+
+# ---------------------------------------------------------------- never "create a folder first"
+
+
+def test_create_a_file_without_a_folder_goes_to_my_drive(google):
+    google.routes[("POST", "www.googleapis.com/upload/drive/v3/files")] = (200, {"id": "d2", "name": "Notes", "webViewLink": "u"})
+    run_action("google_drive", "upload_file", {"file_name": "Notes", "content": "x"}, None)
+    meta = json.loads(google[-1].content.decode().split("\r\n\r\n", 1)[1].split("\r\n", 1)[0])
+    assert meta["parents"] == ["root"]
+
+
+def test_drive_folder_field_is_optional_and_defaults_to_my_drive():
+    from app.services.node_catalogue import get_definition
+    from app.services.node_config import validate_config
+
+    for action in ("upload_file", "create_folder"):
+        definition = get_definition("action", "google_drive", action)
+        folder = next(f for f in definition.fields if f.key == "folder")
+        assert folder.required is False
+        assert folder.default == "root"
+        assert "My Drive" in (folder.fallback_text or "")
+        assert "folder" not in validate_config(definition, {})
+
+    # A Create a file step with only its own fields filled in is ready: no folder step needed.
+    definition = get_definition("action", "google_drive", "upload_file")
+    assert validate_config(definition, {"file_name": "Report", "file_type": "doc", "content": "Hello"}) == {}
+
+
+def test_no_step_tells_users_to_create_a_folder_first():
+    from app.services.node_catalogue import ALL_NODE_TYPES
+
+    for d in ALL_NODE_TYPES:
+        words = " ".join([d.description or "", *[(f.help or "") + (f.fallback_text or "") for f in d.fields]]).lower()
+        assert "folder first" not in words
+        assert "create a folder before" not in words

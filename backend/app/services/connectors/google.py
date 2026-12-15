@@ -239,7 +239,8 @@ def list_folders(connection_id: str | None) -> list[dict[str, str]]:
 
 
 def _drive_link(file: dict[str, Any]) -> dict[str, Any]:
-    return {"file_id": file.get("id", ""), "name": file.get("name", ""), "url": file.get("webViewLink", "")}
+    file_id = file.get("id", "")
+    return {"id": file_id, "file_id": file_id, "name": file.get("name", ""), "url": file.get("webViewLink", "")}
 
 
 def upload_file(config: dict[str, Any], connection_id: str | None) -> dict[str, Any]:

@@ -5,8 +5,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthCard from '@/components/auth/AuthCard'
+import EmailField from '@/components/auth/EmailField'
+import PasswordChecklist from '@/components/auth/PasswordChecklist'
 import { Button, Notice, TextField } from '@/components/ui'
-import { authMessage, isEmail, passwordProblem, PASSWORD_MIN } from '@/lib/authErrors'
+import { authMessage, emailProblem, passwordProblem } from '@/lib/authErrors'
 import { supabase } from '@/lib/supabase'
 
 
@@ -35,7 +37,7 @@ export default function ResetPasswordPage() {
   async function sendCode(e) {
     e.preventDefault()
     const ok = await run(
-      () => (isEmail(email) ? {} : { email: 'Enter a valid email address.' }),
+      () => (emailProblem(email) ? { email: emailProblem(email) } : {}),
       () => supabase.auth.resetPasswordForEmail(email.trim()),
     )
     if (ok) setStep('code')
@@ -56,7 +58,7 @@ export default function ResetPasswordPage() {
       () => {
         const next = {}
         if (passwordProblem(password)) next.password = passwordProblem(password)
-        if (confirm !== password) next.confirm = 'The passwords do not match.'
+        if (confirm !== password) next.confirm = "The passwords don't match."
         return next
       },
       () => supabase.auth.updateUser({ password }),
@@ -71,7 +73,16 @@ export default function ResetPasswordPage() {
       <AuthCard title="Reset your password" subtitle="We'll email you a code." footer={footer}>
         <form className="space-y-4" onSubmit={sendCode} noValidate>
           {formError && <Notice tone="error">{formError}</Notice>}
-          <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+          <EmailField
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              if (errors.email) setErrors((o) => ({ ...o, email: emailProblem(e.target.value) }))
+            }}
+            onBlur={() => setErrors((o) => ({ ...o, email: emailProblem(email) }))}
+            error={errors.email}
+            onAccept={setEmail}
+          />
           <Button type="submit" className="w-full" loading={loading}>Send code</Button>
         </form>
       </AuthCard>
@@ -95,8 +106,33 @@ export default function ResetPasswordPage() {
     <AuthCard title="Choose a new password" footer={footer}>
       <form className="space-y-4" onSubmit={savePassword} noValidate>
         {formError && <Notice tone="error">{formError}</Notice>}
-        <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setErrors((o) => ({ ...o, password: passwordProblem(e.target.value) })) }} error={errors.password} hint={`At least ${PASSWORD_MIN} characters.`} />
-        <TextField label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
+        <div className="space-y-1">
+          <TextField
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value)
+              if (errors.password) setErrors((o) => ({ ...o, password: passwordProblem(e.target.value) }))
+            }}
+            onBlur={() => setErrors((o) => ({ ...o, password: passwordProblem(password) }))}
+            error={errors.password}
+          />
+          <PasswordChecklist value={password} />
+        </div>
+        <TextField
+          label="Type it again"
+          type="password"
+          autoComplete="new-password"
+          value={confirm}
+          onChange={(e) => {
+            setConfirm(e.target.value)
+            if (errors.confirm) setErrors((o) => ({ ...o, confirm: e.target.value === password ? '' : "The passwords don't match." }))
+          }}
+          onBlur={() => setErrors((o) => ({ ...o, confirm: confirm && confirm !== password ? "The passwords don't match." : '' }))}
+          error={errors.confirm}
+        />
         <Button type="submit" className="w-full" loading={loading}>Save password</Button>
       </form>
     </AuthCard>
