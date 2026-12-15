@@ -58,42 +58,62 @@ The platform is divided into **10 core functional modules**:
 
 ## 🚀 Getting Started (Local Development)
 
-### 1. Repository Setup
-```bash
-# Clone the repository
-git clone [suspicious link removed]
-cd droplet
+### Prerequisites
 
+- Node.js 20.19+ (or 22.12+)
+- Python 3.11+
+- A Supabase project for authentication and data storage
+
+The `.env.example` files currently present in this workspace appear to contain credential-looking values. Do not copy or reuse those values. Create local `.env` files with credentials from your own Supabase project, and rotate any credentials that have been exposed.
+
+### 1. Configure and start the backend (Windows PowerShell)
+
+```powershell
+cd backend
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-### 2\. Frontend Setup
+Create `backend\.env` with your own Supabase project values:
 
+```text
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
 ```
+
+Then start the API:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+The API and health check will be available at `http://localhost:8000` and `http://localhost:8000/health`.
+
+### 2. Configure and start the frontend
+
+In another PowerShell terminal:
+
+```powershell
 cd frontend
-npm install
-npm start
-
+npm.cmd ci
 ```
 
-The client app will be running at `http://localhost:3000`.
+Create `frontend\.env` with the same Supabase project URL and its publishable/anon key:
 
-### 3\. Backend Setup
-
-```
-cd ../backend
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Start backend server
-uvicorn app.main:app --reload
-
+```text
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<your-publishable-or-anon-key>
+VITE_API_URL=http://localhost:8000
 ```
 
-The API engine will be running at `http://localhost:8000`.
+Start Vite:
+
+```powershell
+npm.cmd run dev
+```
+
+Open the URL Vite prints (normally `http://localhost:5173`). Keep both terminal windows running while using the app.
 
 ---
 
