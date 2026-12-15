@@ -7,10 +7,11 @@
 // coloured stripe on the left edge also shows the kind.
 // Wires come in on the left and leave on the right.
 import { Handle, Position } from '@xyflow/react'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, CircleDashed } from 'lucide-react'
 import AppIcon from '@/components/common/AppIcon'
 import { appName } from '@/lib/apps'
 import { HANDLE_WORDS, KINDS } from '@/lib/nodeKinds'
+import { isSetupProblem } from '@/lib/problems'
 import { useWorkflowStore } from '@/store/workflowStore'
 
 const HANDLE_CLASS = '!h-3 !w-3 !rounded-sm !border-[1.5px] !border-ink !bg-card'
@@ -18,6 +19,13 @@ const HANDLE_CLASS = '!h-3 !w-3 !rounded-sm !border-[1.5px] !border-ink !bg-card
 export default function StepNode({ id, data, selected, hasInput = true, exits, detail }) {
   const definition = useWorkflowStore((s) => s.definitionFor({ data }))
   const hasError = useWorkflowStore((s) => s.validation?.node_validity?.[id] === false)
+  // A step that is only unwired or has empty required fields is "not set up
+  // yet", shown calmly. Anything else is a real mistake, shown in red.
+  const onlySetup = useWorkflowStore((s) =>
+    (s.validation?.problems ?? []).filter((p) => p.node_id === id).every(isSetupProblem),
+  )
+  const needsSetup = hasError && onlySetup
+  const hasMistake = hasError && !onlySetup
   const kind = KINDS[data.node_type] ?? KINDS.action
   const handles = exits ?? definition?.output_handles ?? ['main']
 
@@ -26,9 +34,11 @@ export default function StepNode({ id, data, selected, hasInput = true, exits, d
   // Selected: a solid accent ring and a lift. Needs attention: a red ring.
   const ring = selected
     ? 'ring-2 ring-accent ring-offset-2 ring-offset-paper shadow-md'
-    : hasError
+    : hasMistake
       ? 'ring-2 ring-error ring-offset-2 ring-offset-paper'
-      : 'shadow-sm hover:shadow-md'
+      : needsSetup
+        ? 'outline-2 outline-dashed outline-offset-2 outline-ink-muted/40 shadow-sm hover:shadow-md'
+        : 'shadow-sm hover:shadow-md'
 
   return (
     <div className={`w-60 rounded-lg border border-line border-l-[6px] ${kind.stripe} bg-card px-3 py-2.5 transition-shadow ${ring}`}>
@@ -41,7 +51,13 @@ export default function StepNode({ id, data, selected, hasInput = true, exits, d
       <p className="mt-1.5 text-sm font-semibold leading-snug text-ink">{definition?.label ?? 'Unknown step'}</p>
       {detail && <p className="mt-0.5 truncate text-xs text-ink-muted">{detail}</p>}
       {definition && !definition.available && <p className="mt-1 text-xs text-ink-muted">Coming soon</p>}
-      {hasError && (
+      {needsSetup && (
+        <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-ink-muted">
+          <CircleDashed size={13} aria-hidden="true" />
+          Not set up yet
+        </p>
+      )}
+      {hasMistake && (
         <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-error">
           <CircleAlert size={13} aria-hidden="true" />
           Needs attention

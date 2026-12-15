@@ -4,7 +4,7 @@
 // opens the templates. No analytics cards (UI direction v1).
 // The top bar (wordmark, tabs, Log out) comes from AppShell.
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Button, Notice, StatusLabel } from '@/components/ui'
 import AppIcon from '@/components/common/AppIcon'
@@ -30,7 +30,9 @@ export default function Dashboard() {
   const [workflows, setWorkflows] = useState(null)
   const [lastRuns, setLastRuns] = useState({})
   const [error, setError] = useState(null)
-  const [choosing, setChoosing] = useState(false)
+  // /workflows?new=1 (from Home's "New workflow") opens the templates straight away.
+  const [params] = useSearchParams()
+  const [choosing, setChoosing] = useState(params.get('new') === '1')
   const [confirming, setConfirming] = useState(null) // workflow_id being deleted
 
   const [reloadKey, setReloadKey] = useState(0)

@@ -2,12 +2,15 @@
 //   1. The status strip: Draft -> Configured -> Valid -> Ran (in the row's header).
 //   2. The problems list from the last check, grouped by step, each group
 //      headed by the step's logo and name. Click one to jump to its step.
+//      A step that is simply not set up yet gets calm "To do" lines (one for
+//      the wire, one listing the empty fields); real mistakes get "Fix".
 //   3. While a run is going, each step's result as it finishes, then a link
 //      to the run's full details in Run history (/runs/:logId).
 import { Link } from 'react-router-dom'
 import { Check, ChevronRight } from 'lucide-react'
 import { StatusLabel } from '@/components/ui'
 import AppIcon from '@/components/common/AppIcon'
+import { isSetupProblem, sortStepProblems } from '@/lib/problems'
 import { stageOf, useWorkflowStore } from '@/store/workflowStore'
 
 const RUN_DONE = ['success', 'failed', 'cancelled', 'timed_out']
@@ -67,17 +70,28 @@ function Problems() {
   }
   const ordered = [...groups.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0))
 
+  const onlySetup = validation.problems.every(isSetupProblem)
+  const steps = ordered.filter(([id]) => id !== '').length
+
   return (
     <div className="space-y-3">
+      {onlySetup && (
+        <p className="text-sm text-ink-muted">
+          {steps === 1 ? 'One step needs setting up' : `${steps} steps need setting up`} before this workflow can run.
+        </p>
+      )}
       {ordered.map(([nodeId, problems]) => {
         const node = nodes.find((n) => n.id === nodeId)
         const definition = node ? definitionFor(node) : null
+        const fieldLabel = (key) => definition?.fields.find((f) => f.key === key)?.label
+        const { todos, fixes } = sortStepProblems(problems, fieldLabel)
+        const jump = () => node && focusNode(nodeId)
         return (
           <section key={nodeId || 'workflow'}>
             <button
               type="button"
               disabled={!node}
-              onClick={() => node && focusNode(nodeId)}
+              onClick={jump}
               title={node ? 'Show this step on the canvas' : undefined}
               className="mb-1 flex items-center gap-2 rounded-md px-1 text-sm font-semibold text-ink enabled:cursor-pointer enabled:hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
             >
@@ -89,12 +103,24 @@ function Problems() {
               {definition?.label ?? 'Whole workflow'}
             </button>
             <ul className="space-y-0.5 pl-8">
-              {problems.map((p, i) => (
+              {todos.map((text) => (
+                <li key={text}>
+                  <button
+                    type="button"
+                    onClick={jump}
+                    className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent"
+                  >
+                    <StatusLabel tone="neutral">To do</StatusLabel>
+                    <span className="text-ink">{text}</span>
+                  </button>
+                </li>
+              ))}
+              {fixes.map((p, i) => (
                 <li key={i}>
                   <button
                     type="button"
                     disabled={!p.node_id}
-                    onClick={() => p.node_id && focusNode(p.node_id)}
+                    onClick={jump}
                     className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
                   >
                     <StatusLabel tone={p.level === 'error' ? 'error' : 'warning'}>{p.level === 'error' ? 'Fix' : 'Note'}</StatusLabel>
@@ -110,7 +136,6 @@ function Problems() {
   )
 }
 
-// The small logo or icon for a step on the canvas, by its id.
 function StepIcon({ nodeId }) {
   const node = useWorkflowStore((s) => s.nodes.find((n) => n.id === nodeId))
   const definition = useWorkflowStore((s) => (node ? s.definitionFor(node) : null))

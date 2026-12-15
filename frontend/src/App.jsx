@@ -14,6 +14,7 @@ import RunDetailsPage from '@/pages/RunDetails'
 import RunHistoryPage from '@/pages/RunHistory'
 import SignUpPage from '@/pages/Signup'
 import StyleGuidePage from '@/pages/StyleGuidePage'
+import Home from '@/pages/Home'
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           {import.meta.env.DEV && <Route path="/styleguide/form" element={<FormDrawerPreview />} />}
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
+              <Route path="/home" element={<Home />} />
               <Route path="/workflows" element={<Dashboard />} />
               <Route path="/workflows/:workflowId" element={<Editor />} />
               <Route path="/runs" element={<RunHistoryPage />} />
