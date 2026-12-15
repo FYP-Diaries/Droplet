@@ -226,65 +226,129 @@
   }
 }
 /*
- * Landing page ripple (UI direction v2): a drop hangs above a still surface,
- * falls, and three rings spread and fade; then the drop forms again. It runs on
- * a 9 second loop, so it plays on load and then gently every 9 seconds. Plain SVG and CSS, no animation library.
- * Each piece's resting style is the still picture shown when motion is off.
+ * Landing page ripple (UI direction v2): a water drop forms, falls onto still
+ * water, splashes, and three rings spread and fade; then it repeats every 9
+ * seconds. Plain SVG and CSS, no animation library. It is slow and decorative,
+ * so it keeps playing when the device asks for less motion (the lead wants it
+ * visible in the demo); hover lifts and fades still switch off then.
  */
 @layer components {
   .ripple-drop,
-  .ripple-ring {
+  .ripple-ring,
+  .ripple-shadow,
+  .ripple-splash {
     transform-box: fill-box;
     transform-origin: center;
   }
   .ripple-drop {
-    animation: ripple-drop 9s ease-in infinite;
+    transform-origin: 50% 100%;
+    animation: ripple-drop 9s infinite;
   }
   .ripple-ring {
-    opacity: 0.35;
+    opacity: 0;
     animation: ripple-ring 9s ease-out infinite;
   }
   .ripple-ring:nth-of-type(2) {
-    animation-delay: 0.3s;
+    animation-delay: 0.45s;
   }
   .ripple-ring:nth-of-type(3) {
-    animation-delay: 0.6s;
+    animation-delay: 0.9s;
   }
+  .ripple-shadow {
+    opacity: 0;
+    animation: ripple-shadow 9s infinite;
+  }
+  .ripple-splash {
+    opacity: 0;
+    animation: ripple-splash 9s ease-out infinite;
+  }
+  .ripple-splash:nth-of-type(1) {
+    --splash-x: -10px;
+  }
+  .ripple-splash:nth-of-type(3) {
+    --splash-x: 10px;
+  }
+
+  /* 0-10%: forms and swells. 10-30%: hangs, a slight wobble. 30-38%: falls. */
   @keyframes ripple-drop {
     0% {
-      transform: translateY(0);
-      opacity: 1;
-    }
-    8% {
-      transform: translateY(80px);
-      opacity: 1;
+      transform: translateY(0) scale(0.2);
+      transform-origin: 50% 0%;
+      opacity: 0;
+      animation-timing-function: ease-out;
     }
     10% {
-      transform: translateY(80px) scale(0.5);
-      opacity: 0;
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    20% {
+      transform: translateY(2px) scale(0.98, 1.03);
     }
     30% {
-      transform: translateY(-20px);
-      opacity: 0;
+      transform: translateY(0) scale(1);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
     }
-    40%,
-    100% {
-      transform: translateY(0);
+    38% {
+      transform: translateY(98px) scale(0.92, 1.08);
       opacity: 1;
+    }
+    39.5%,
+    100% {
+      transform: translateY(106px) scale(0.75, 0.4);
+      opacity: 0;
     }
   }
   @keyframes ripple-ring {
     0%,
-    8% {
-      transform: scale(0.1);
+    38% {
+      transform: scale(0.08);
       opacity: 0;
     }
-    10% {
-      opacity: 0.8;
+    41% {
+      opacity: 0.9;
     }
-    45%,
+    90%,
     100% {
       transform: scale(1);
+      opacity: 0;
+    }
+  }
+  @keyframes ripple-shadow {
+    0%,
+    10% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    30% {
+      transform: scale(0.6);
+      opacity: 0.12;
+    }
+    38% {
+      transform: scale(1.1);
+      opacity: 0.25;
+    }
+    42%,
+    100% {
+      transform: scale(1.4);
+      opacity: 0;
+    }
+  }
+  @keyframes ripple-splash {
+    0%,
+    38% {
+      transform: translate(0, 0) scale(0.4);
+      opacity: 0;
+    }
+    40% {
+      opacity: 1;
+    }
+    45% {
+      transform: translate(var(--splash-x, 0), -22px) scale(1);
+      opacity: 0.9;
+    }
+    52%,
+    100% {
+      transform: translate(calc(var(--splash-x, 0) * 1.6), 0) scale(0.5);
       opacity: 0;
     }
   }
@@ -311,9 +375,9 @@
   }
 }
 
-/* People who turn off motion on their device get no lifts, fades or ripples. */
+/* People who turn off motion on their device get no lifts or fades. The landing ripple stays (see above). */
 @media (prefers-reduced-motion: reduce) {
-  *,
+  *:not(.ripple-drop, .ripple-ring, .ripple-shadow, .ripple-splash),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
@@ -322,10 +386,6 @@
   }
   .press:hover:not(:disabled) {
     transform: none !important;
-  }
-  .ripple-drop,
-  .ripple-ring {
-    animation: none !important;
   }
   .hover-ripple {
     display: none;

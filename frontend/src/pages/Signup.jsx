@@ -17,7 +17,7 @@ export default function SignUpPage() {
   const [sentTo, setSentTo] = useState('')
   const [loading, setLoading] = useState(false)
 
-  if (user) return <Navigate to="/workflows" replace />
+  if (user) return <Navigate to="/home" replace />
 
   const set = (key) => (e) => {
     const value = e.target.value

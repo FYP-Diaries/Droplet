@@ -6,6 +6,7 @@ import httpx
 import pytest
 
 from app.core.config import settings
+from app.services import connectors as connectors_mod
 from app.services.connectors import (
     ConnectorError,
     connector_ready,
@@ -47,10 +48,16 @@ def slack(monkeypatch):
     return fake
 
 
+def _register_notion(monkeypatch):
+    # Notion is switched off for the review; these tests turn it on just for themselves.
+    monkeypatch.setitem(connectors_mod.CONNECTORS, "notion", notion_mod.NotionConnector())
+
+
 @pytest.fixture
 def notion(monkeypatch):
     fake = Fake()
     _patch(monkeypatch, notion_mod, fake)
+    _register_notion(monkeypatch)
     monkeypatch.setattr(settings, "NOTION_API_KEY", "ntn-test")
     return fake
 
@@ -162,8 +169,14 @@ def test_database_and_page_lists(notion):
 
 
 def test_notion_without_token_is_not_ready(monkeypatch):
+    _register_notion(monkeypatch)
     monkeypatch.setattr(settings, "NOTION_API_KEY", "")
     assert connector_ready("notion") is False
     with pytest.raises(ConnectorError) as exc:
         run_action("notion", "create_page", {"parent_page": "p1", "title": "T"}, None)
     assert exc.value.category == "auth"
+
+def test_notion_is_switched_off_for_the_review(monkeypatch):
+    monkeypatch.setattr(settings, "NOTION_API_KEY", "ntn-real-key-in-env")
+    assert "notion" not in connectors_mod.CONNECTORS
+    assert connector_ready("notion") is False

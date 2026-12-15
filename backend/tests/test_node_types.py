@@ -32,8 +32,6 @@ def test_demo_nodes_are_available():
         "condition",
         "action.slack.send_channel_message",
         "action.slack.send_direct_message",
-        "action.notion.add_database_row",
-        "action.notion.create_page",
         "action.google_sheets.add_row",
         "action.google_sheets.read_rows",
         "action.google_drive.upload_file",

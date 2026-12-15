@@ -11,11 +11,13 @@ from typing import Any
 
 from app.services.connectors.base import Connector, ConnectorError
 from app.services.connectors.google import GoogleDriveConnector, GoogleSheetsConnector
-from app.services.connectors.notion import NotionConnector
 from app.services.connectors.slack import SlackConnector
 
+# Notion is switched off for the 16 Dec review (lead's choice: Slack, Sheets and
+# Drive are enough). Its code and tests stay; add NotionConnector() back here
+# and set available=True on its two steps in node_catalogue.py to turn it on.
 CONNECTORS: dict[str, Connector] = {
-    c.provider: c for c in (SlackConnector(), NotionConnector(), GoogleSheetsConnector(), GoogleDriveConnector())
+    c.provider: c for c in (SlackConnector(), GoogleSheetsConnector(), GoogleDriveConnector())
 }
 
 __all__ = ["ConnectorError", "connector_ready", "list_options", "run_action"]

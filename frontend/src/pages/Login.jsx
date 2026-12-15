@@ -19,7 +19,7 @@ export default function LoginPage() {
   const [notice, setNotice] = useState(location.state?.notice ?? '')
   const [loading, setLoading] = useState(false)
 
-  const goTo = location.state?.from ?? '/workflows'
+  const goTo = location.state?.from ?? '/home'
   if (user) return <Navigate to={goTo} replace />
 
   async function onSubmit(e) {

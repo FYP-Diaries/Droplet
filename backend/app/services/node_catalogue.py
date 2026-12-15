@@ -5,8 +5,9 @@ uses `output_handles` for the wires a node can start, and later nodes offer
 `outputs` as chips.
 
 `available=True` marks what works now: the manual trigger, the If / Else
-condition, both Slack actions, both Notion actions, Google Sheets "Add a row"
-and "Read rows", and Google Drive "Create a file" and "Create a folder". The
+condition, both Slack actions, Google Sheets "Add a row" and "Read rows", and
+Google Drive "Create a file" and "Create a folder". The two Notion actions are
+built but switched off for the 16 Dec review. The
 rest are listed so the palette can show them as "coming soon"; their fields
 are drafts to confirm before each one is built.
 """
@@ -327,7 +328,7 @@ ACTIONS: list[NodeTypeDef] = [
             FieldDef(key="title", label="Row title", kind="text", required=True, accepts_chips=True),
         ],
         outputs=[OutputDef(key="url", label="Row link", type="text")],
-        available=True,
+        available=False,
     ),
     _action(
         "notion",
@@ -348,7 +349,7 @@ ACTIONS: list[NodeTypeDef] = [
             FieldDef(key="content", label="Page text", kind="long_text", accepts_chips=True),
         ],
         outputs=[OutputDef(key="url", label="Page link", type="text")],
-        available=True,
+        available=False,
     ),
     _action(
         "gmail",

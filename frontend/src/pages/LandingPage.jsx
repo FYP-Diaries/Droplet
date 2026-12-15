@@ -1,6 +1,6 @@
 // Public landing page (UI direction v2, Fayzan items 1 and 2).
 // It opens for everyone. A logged-in visitor stays here and sees
-// "Go to your workflows" instead of "Log in" and "Sign up".
+// "Go to your dashboard" instead of "Log in" and "Sign up".
 // Hero with the drop and ripple, a three-step "how it works", template cards
 // with app logos and a small ripple on hover, then a footer.
 import { useEffect, useState } from 'react'
@@ -22,6 +22,7 @@ const buttonPrimary = 'press inline-block bg-accent px-5 py-2.5 text-sm font-sem
 const buttonSecondary = 'press inline-block bg-card px-4 py-2 text-sm font-semibold text-ink hover:bg-mist'
 
 function Nav({ loggedIn }) {
+  const { user, signOut } = useAuth()
   return (
     <header className="border-b border-line bg-paper">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4" aria-label="Main">
@@ -32,7 +33,15 @@ function Nav({ loggedIn }) {
           <a href="#how-it-works" className="hidden text-ink hover:text-accent sm:inline">How it works</a>
           <a href="#templates" className="hidden text-ink hover:text-accent sm:inline">Templates</a>
           {loggedIn ? (
-            <Link to="/workflows" className={buttonPrimary}>Go to your workflows</Link>
+            <>
+              <span className="hidden max-w-[220px] truncate text-ink-muted md:inline" title={user?.email}>
+                Logged in as <span className="font-semibold text-ink">{user?.email}</span>
+              </span>
+              <button type="button" onClick={signOut} className="cursor-pointer text-ink hover:text-accent">
+                Log out
+              </button>
+              <Link to="/home" className={buttonPrimary}>Go to your dashboard</Link>
+            </>
           ) : (
             <>
               <Link to="/login" className="text-ink hover:text-accent">Log in</Link>
@@ -45,21 +54,62 @@ function Nav({ loggedIn }) {
   )
 }
 
-// A drop hangs above a still surface, falls, and the rings spread out (CSS in index.css).
+// A water drop forms, falls onto a still surface, splashes, and rings spread
+// and fade; then it repeats gently (9 seconds). Shading comes from SVG
+// gradients; the motion is CSS in index.css.
 function RippleArt() {
   return (
-    <svg viewBox="0 0 320 300" className="h-auto w-full max-w-[220px] sm:max-w-[320px]" aria-hidden="true">
-      <ellipse cx="160" cy="230" rx="150" ry="34" fill="var(--mist)" opacity="0.55" />
-      <g fill="none" stroke="var(--accent)" strokeWidth="2">
-        <ellipse className="ripple-ring" cx="160" cy="230" rx="60" ry="14" vectorEffect="non-scaling-stroke" />
-        <ellipse className="ripple-ring" cx="160" cy="230" rx="100" ry="23" vectorEffect="non-scaling-stroke" />
-        <ellipse className="ripple-ring" cx="160" cy="230" rx="140" ry="32" vectorEffect="non-scaling-stroke" />
+    <svg viewBox="0 0 360 320" className="h-auto w-full max-w-[260px] sm:max-w-[400px]" aria-hidden="true">
+      <defs>
+        <radialGradient id="drop-body" cx="38%" cy="62%" r="70%">
+          <stop offset="0%" stopColor="#d9f0ff" />
+          <stop offset="30%" stopColor="#7cc4f2" />
+          <stop offset="70%" stopColor="#2f86d0" />
+          <stop offset="100%" stopColor="#0f4c8c" />
+        </radialGradient>
+        <linearGradient id="drop-rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
+          <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
+        </linearGradient>
+        <radialGradient id="water" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#cfe9fa" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#e3f2fb" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#f2f5f4" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#9fd3f5" stopOpacity="0.2" />
+          <stop offset="50%" stopColor="#2f86d0" />
+          <stop offset="100%" stopColor="#9fd3f5" stopOpacity="0.2" />
+        </linearGradient>
+      </defs>
+
+      {/* still water */}
+      <ellipse cx="180" cy="256" rx="176" ry="46" fill="url(#water)" />
+
+      {/* rings, widest first so the newest sits on top */}
+      <g fill="none" stroke="url(#ring)">
+        <ellipse className="ripple-ring" cx="180" cy="256" rx="70" ry="15" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <ellipse className="ripple-ring" cx="180" cy="256" rx="115" ry="25" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <ellipse className="ripple-ring" cx="180" cy="256" rx="160" ry="35" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </g>
-      <path
-        className="ripple-drop"
-        d="M160 70c-1.4 0-2.7.7-3.6 1.8C147.8 83 128 109 128 125a32 32 0 0 0 64 0c0-16-19.8-42-28.4-53.2a4.6 4.6 0 0 0-3.6-1.8z"
-        fill="var(--accent)"
-      />
+
+      {/* the drop's shadow on the water grows as it falls */}
+      <ellipse className="ripple-shadow" cx="180" cy="257" rx="20" ry="4" fill="#0f4c8c" />
+
+      {/* splash */}
+      <g fill="#5aa9e6">
+        <circle className="ripple-splash" cx="170" cy="248" r="2.4" />
+        <circle className="ripple-splash" cx="181" cy="244" r="3" />
+        <circle className="ripple-splash" cx="192" cy="248" r="2.2" />
+      </g>
+
+      {/* the drop */}
+      <g className="ripple-drop">
+        <path d="M180 46c-4 9-36 46-36 74a36 36 0 0 0 72 0c0-28-32-65-36-74z" fill="url(#drop-body)" />
+        <path d="M180 46c-4 9-36 46-36 74a36 36 0 0 0 72 0c0-28-32-65-36-74z" fill="none" stroke="url(#drop-rim)" strokeWidth="1.5" />
+        <ellipse cx="166" cy="112" rx="6" ry="13" fill="#ffffff" opacity="0.6" transform="rotate(-22 166 112)" />
+        <circle cx="194" cy="138" r="3" fill="#ffffff" opacity="0.35" />
+      </g>
     </svg>
   )
 }
@@ -73,11 +123,11 @@ function Hero({ loggedIn }) {
           <span className="underline decoration-sun decoration-[6px] underline-offset-[8px]">busywork</span>.
         </h1>
         <p className="mt-6 max-w-xl text-lg text-ink-muted">
-          Droplet connects the apps you already use, like Slack, Notion and Google Sheets, and runs simple tasks for you. You build them by picking from lists, with no code.
+          Droplet connects the apps you already use, like Slack, Google Sheets and Google Drive, and runs simple tasks for you. You build them by picking from lists, with no code.
         </p>
         <div className="mt-10">
-          <Link to={loggedIn ? '/workflows' : '/signup'} className={buttonPrimary}>
-            {loggedIn ? 'Go to your workflows' : 'Start building'}
+          <Link to={loggedIn ? '/home' : '/signup'} className={buttonPrimary}>
+            {loggedIn ? 'Go to your dashboard' : 'Start building'}
           </Link>
         </div>
       </div>
@@ -189,7 +239,7 @@ function Footer({ loggedIn }) {
         <Wordmark size={18} className="text-ink-muted" />
         <div className="flex gap-6">
           {loggedIn ? (
-            <Link to="/workflows" className="hover:text-accent">Your workflows</Link>
+            <Link to="/home" className="hover:text-accent">Your dashboard</Link>
           ) : (
             <>
               <Link to="/login" className="hover:text-accent">Log in</Link>

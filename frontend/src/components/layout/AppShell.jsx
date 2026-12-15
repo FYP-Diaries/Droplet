@@ -5,6 +5,7 @@ import TopBar from '@/components/layout/TopBar'
 import usePageTitle from '@/lib/usePageTitle'
 
 function titleFor(path) {
+  if (path === '/home') return 'Home'
   if (path === '/workflows') return 'Your workflows'
   if (path.startsWith('/workflows/')) return 'Editor'
   if (path === '/runs') return 'Run history'
