@@ -1,13 +1,28 @@
-// Workflows home (after login, at /workflows): a plain list of the user's
-// workflows with name, trigger in words, status in words and last run.
-// "New workflow" is the first row. No analytics cards (UI direction v1).
+// Workflows home (after login, at /workflows): the user's workflows as a
+// simple list. Each row shows the logos of the apps it uses, its name, how it
+// starts, its status and its last run. "New workflow" sits top right and
+// opens the templates. No analytics cards (UI direction v1).
 // The top bar (wordmark, tabs, Log out) comes from AppShell.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { Button, Notice, StatusLabel } from '@/components/ui'
+import AppIcon from '@/components/common/AppIcon'
 import TemplateSelector from '@/components/canvas/TemplateSelector'
 import { syncTimezone } from '@/lib/timezone'
 import { deleteWorkflow, getLastRuns, listWorkflows } from '@/services/workflowService'
+
+// The logos of the apps a workflow uses; a plain Start icon when it uses none.
+function AppLogos({ apps = [] }) {
+  if (apps.length === 0) return <AppIcon typeId="trigger.manual" size={16} />
+  return (
+    <span className="flex -space-x-1.5">
+      {apps.map((p) => (
+        <AppIcon key={p} provider={p} size={16} className="ring-2 ring-card" />
+      ))}
+    </span>
+  )
+}
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Never')
 
@@ -47,45 +62,61 @@ export default function Dashboard() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-5xl space-y-4 p-6">
-        <h1 className="text-xl font-semibold text-ink">Your workflows</h1>
+      <div className="mx-auto max-w-5xl space-y-5 p-6">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold text-ink">Your workflows</h1>
+          {!choosing && (
+            <Button onClick={() => setChoosing(true)}>
+              <span className="flex items-center gap-1.5">
+                <Plus size={16} aria-hidden="true" />
+                New workflow
+              </span>
+            </Button>
+          )}
+        </div>
         {error && <Notice tone="error">{error}</Notice>}
         {choosing && <TemplateSelector onCancel={() => setChoosing(false)} />}
-        <table className="hold w-full bg-card text-left text-sm">
-          <thead className="border-b border-line font-mono text-xs uppercase tracking-wide text-ink-muted">
-            <tr>
-              <th className="px-4 py-2 font-semibold">Name</th>
-              <th className="px-4 py-2 font-semibold">Starts</th>
-              <th className="px-4 py-2 font-semibold">Status</th>
-              <th className="px-4 py-2 font-semibold">Last run</th>
-              <th className="px-4 py-2"><span className="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-line">
-              <td colSpan={5} className="px-4 py-3">
-                <Button onClick={() => setChoosing(true)} disabled={choosing}>New workflow</Button>
-              </td>
-            </tr>
-            {workflows === null && !error && (
-              <tr><td colSpan={5} className="px-4 py-6 text-ink-muted">Loading your workflows…</td></tr>
-            )}
-            {workflows?.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-6 text-ink-muted">No workflows yet. Start one from a template above.</td></tr>
-            )}
-            {workflows?.map((wf) => {
+
+        {workflows === null && !error && <p className="text-sm text-ink-muted">Loading your workflows…</p>}
+
+        {workflows?.length === 0 && !choosing && (
+          <div className="rounded-xl border border-dashed border-line bg-card px-6 py-10 text-center">
+            <p className="text-lg font-semibold text-ink">No workflows yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
+              Start from a ready-made template, such as sending a Slack message, and change it to fit.
+            </p>
+            <Button className="mt-4" onClick={() => setChoosing(true)}>Choose a template</Button>
+          </div>
+        )}
+
+        {workflows?.length > 0 && (
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+            {workflows.map((wf) => {
               const run = lastRuns[wf.workflow_id]
               return (
-                <tr key={wf.workflow_id} className="border-b border-line last:border-0 hover:bg-mist">
-                  <td className="px-4 py-3">
-                    <Link to={`/workflows/${wf.workflow_id}`} className="font-semibold text-accent hover:underline">{wf.title}</Link>
-                  </td>
-                  <td className="px-4 py-3 text-ink">When you press Run</td>
-                  <td className="px-4 py-3"><StatusLabel status={wf.is_valid ? 'valid' : 'draft'} /></td>
-                  <td className="px-4 py-3 text-ink">
-                    {run ? <span className="flex items-center gap-2"><StatusLabel status={run.status} />{when(run.queued_at)}</span> : 'Never'}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                <li key={wf.workflow_id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 hover:bg-mist">
+                  <div className="flex min-w-[14rem] flex-1 items-center gap-3">
+                    <AppLogos apps={wf.apps} />
+                    <div className="min-w-0">
+                      <Link to={`/workflows/${wf.workflow_id}`} className="block truncate font-semibold text-ink hover:text-accent hover:underline">
+                        {wf.title}
+                      </Link>
+                      <p className="text-xs text-ink-muted">Starts when you press Run</p>
+                    </div>
+                  </div>
+                  <StatusLabel status={wf.is_valid ? 'valid' : 'draft'} />
+                  <div className="w-60 text-sm text-ink-muted">
+                    <span className="sr-only">Last run: </span>
+                    {run ? (
+                      <span className="flex items-center gap-2">
+                        <StatusLabel status={run.status} />
+                        {when(run.queued_at)}
+                      </span>
+                    ) : (
+                      'Not run yet'
+                    )}
+                  </div>
+                  <div className="ml-auto text-right">
                     {confirming === wf.workflow_id ? (
                       <span className="flex justify-end gap-3">
                         <Button variant="link" onClick={() => remove(wf, true)}>Delete, keep history</Button>
@@ -95,12 +126,12 @@ export default function Dashboard() {
                     ) : (
                       <Button variant="link" onClick={() => setConfirming(wf.workflow_id)}>Delete</Button>
                     )}
-                  </td>
-                </tr>
+                  </div>
+                </li>
               )
             })}
-          </tbody>
-        </table>
+          </ul>
+        )}
       </div>
     </div>
   )

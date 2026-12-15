@@ -58,7 +58,23 @@ def list_workflows(
         .order("updated_at", desc=True)
         .execute()
     )
-    return res.data
+    workflows = res.data or []
+    if not workflows:
+        return workflows
+    # Which apps each workflow uses, so the workflows home can show their logos.
+    steps = (
+        db.table("nodes")
+        .select("workflow_id,provider")
+        .in_("workflow_id", [w["workflow_id"] for w in workflows])
+        .execute()
+    ).data or []
+    apps: dict[str, set[str]] = {}
+    for step in steps:
+        if step.get("provider"):
+            apps.setdefault(step["workflow_id"], set()).add(step["provider"])
+    for w in workflows:
+        w["apps"] = sorted(apps.get(w["workflow_id"], set()))
+    return workflows
 
 
 @router.get("/{workflow_id}")

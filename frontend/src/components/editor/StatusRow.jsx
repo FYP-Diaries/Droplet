@@ -1,10 +1,13 @@
 // The editor's bottom row, "Status" (UI direction v1): step-by-step feedback.
 //   1. The status strip: Draft -> Configured -> Valid -> Ran (in the row's header).
-//   2. The problems list from the last check. Click one to jump to its step.
+//   2. The problems list from the last check, grouped by step, each group
+//      headed by the step's logo and name. Click one to jump to its step.
 //   3. While a run is going, each step's result as it finishes, then a link
 //      to the run's full details in Run history (/runs/:logId).
 import { Link } from 'react-router-dom'
+import { Check, ChevronRight } from 'lucide-react'
 import { StatusLabel } from '@/components/ui'
+import AppIcon from '@/components/common/AppIcon'
 import { stageOf, useWorkflowStore } from '@/store/workflowStore'
 
 const RUN_DONE = ['success', 'failed', 'cancelled', 'timed_out']
@@ -21,14 +24,17 @@ export function Strip() {
   const stage = useWorkflowStore(stageOf)
   const reached = STAGES.findIndex(([key]) => key === stage)
   return (
-    <span className="flex items-center gap-2 font-mono text-xs uppercase tracking-wide" aria-label="Workflow status">
+    <span className="flex items-center gap-1 text-xs" aria-label="Workflow status">
       {STAGES.map(([key, word], i) => (
-        <span key={key} className="flex items-center gap-2">
-          {i > 0 && <span className="text-line" aria-hidden="true">→</span>}
+        <span key={key} className="flex items-center gap-1">
+          {i > 0 && <ChevronRight size={12} aria-hidden="true" className="text-ink-muted" />}
           <span
-            className={i === reached ? 'rounded-sm bg-ink px-2 py-0.5 text-paper' : i < reached ? 'text-ink' : 'text-ink-muted'}
+            className={`flex items-center gap-1 rounded-full px-2 py-0.5 ${
+              i === reached ? 'bg-ink font-semibold text-paper' : i < reached ? 'font-medium text-ink' : 'text-ink-muted'
+            }`}
             aria-current={i === reached ? 'step' : undefined}
           >
+            {i < reached && <Check size={12} aria-hidden="true" />}
             {word}
           </span>
         </span>
@@ -41,26 +47,75 @@ function Problems() {
   const validation = useWorkflowStore((s) => s.validation)
   const checking = useWorkflowStore((s) => s.checking)
   const focusNode = useWorkflowStore((s) => s.focusNode)
+  const nodes = useWorkflowStore((s) => s.nodes)
+  const definitionFor = useWorkflowStore((s) => s.definitionFor)
   if (!validation) return <p className="text-sm text-ink-muted">{checking ? 'Checking…' : 'Not checked yet.'}</p>
   if (validation.problems.length === 0)
-    return <p className="text-sm text-success">No problems found. This automation is ready to run.</p>
+    return (
+      <p className="flex items-center gap-1.5 text-sm text-success">
+        <Check size={15} aria-hidden="true" />
+        No problems found. This automation is ready to run.
+      </p>
+    )
+
+  // Problems for the same step sit together; ones about the whole workflow come first.
+  const groups = new Map()
+  for (const p of validation.problems) {
+    const key = p.node_id ?? ''
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(p)
+  }
+  const ordered = [...groups.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0))
+
   return (
-    <ul className="space-y-1">
-      {validation.problems.map((p, i) => (
-        <li key={i}>
-          <button
-            type="button"
-            disabled={!p.node_id}
-            onClick={() => p.node_id && focusNode(p.node_id)}
-            className="flex w-full items-start gap-2 rounded-sm px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
-          >
-            <StatusLabel tone={p.level === 'error' ? 'error' : 'warning'}>{p.level === 'error' ? 'Fix' : 'Note'}</StatusLabel>
-            <span className="text-ink">{p.message}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-3">
+      {ordered.map(([nodeId, problems]) => {
+        const node = nodes.find((n) => n.id === nodeId)
+        const definition = node ? definitionFor(node) : null
+        return (
+          <section key={nodeId || 'workflow'}>
+            <button
+              type="button"
+              disabled={!node}
+              onClick={() => node && focusNode(nodeId)}
+              title={node ? 'Show this step on the canvas' : undefined}
+              className="mb-1 flex items-center gap-2 rounded-md px-1 text-sm font-semibold text-ink enabled:cursor-pointer enabled:hover:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {definition ? (
+                <AppIcon provider={node.data.provider} typeId={definition.type_id} group={definition.group} size={13} />
+              ) : (
+                <AppIcon size={13} />
+              )}
+              {definition?.label ?? 'Whole workflow'}
+            </button>
+            <ul className="space-y-0.5 pl-8">
+              {problems.map((p, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    disabled={!p.node_id}
+                    onClick={() => p.node_id && focusNode(p.node_id)}
+                    className="flex w-full items-start gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-mist focus-visible:outline-2 focus-visible:outline-accent disabled:hover:bg-transparent"
+                  >
+                    <StatusLabel tone={p.level === 'error' ? 'error' : 'warning'}>{p.level === 'error' ? 'Fix' : 'Note'}</StatusLabel>
+                    <span className="text-ink">{p.message}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+    </div>
   )
+}
+
+// The small logo or icon for a step on the canvas, by its id.
+function StepIcon({ nodeId }) {
+  const node = useWorkflowStore((s) => s.nodes.find((n) => n.id === nodeId))
+  const definition = useWorkflowStore((s) => (node ? s.definitionFor(node) : null))
+  if (!definition) return null
+  return <AppIcon provider={node.data.provider} typeId={definition.type_id} group={definition.group} size={12} />
 }
 
 function RunProgress() {
@@ -89,6 +144,7 @@ function RunProgress() {
           <li key={r.node_id}>
             <button type="button" onClick={() => focusNode(r.node_id)} className="flex items-center gap-2 rounded-sm px-2 py-0.5 text-sm hover:bg-mist">
               <StatusLabel status={r.status} />
+              <StepIcon nodeId={r.node_id} />
               <span className="text-ink">{labelOf(r.node_id)}</span>
               {r.message && r.status !== 'success' && <span className="text-ink-muted">· {r.message}</span>}
             </button>

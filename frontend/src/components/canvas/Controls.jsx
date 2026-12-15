@@ -5,10 +5,16 @@
 // problems in the bottom row. Run checks first, too. Activate is only for
 // schedule or app-event triggers (Baseline 2.3); a manual workflow is run,
 // never activated, so the button stays disabled and says why.
+import { Check, CircleAlert, LoaderCircle, Pencil, Play } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useWorkflowStore } from '@/store/workflowStore'
 
-const SAVE_WORDS = { saved: 'Saved', unsaved: 'Not saved yet', saving: 'Saving…', error: 'Could not save' }
+const SAVE_STATES = {
+  saved: { word: 'Saved', Icon: Check, tone: 'text-ink-muted' },
+  unsaved: { word: 'Not saved yet', Icon: null, tone: 'text-ink-muted' },
+  saving: { word: 'Saving…', Icon: LoaderCircle, tone: 'text-ink-muted' },
+  error: { word: 'Could not save', Icon: CircleAlert, tone: 'text-error' },
+}
 
 export default function Controls() {
   const workflow = useWorkflowStore((s) => s.workflow)
@@ -23,28 +29,45 @@ export default function Controls() {
   const canActivate = !!triggerKind && triggerKind !== 'manual'
 
   if (!workflow) return null
+  const saved = SAVE_STATES[saveState] ?? SAVE_STATES.saved
   return (
-    <div className="flex items-center gap-3 border-b border-line bg-card px-4 py-2">
-      <label className="sr-only" htmlFor="workflow-title">Workflow name</label>
-      <input
-        id="workflow-title"
-        value={workflow.title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="min-w-0 flex-1 rounded-sm border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink hover:border-line focus-visible:border-accent focus-visible:outline-none"
-      />
-      <span className={`font-mono text-xs ${saveState === 'error' ? 'text-error' : 'text-ink-muted'}`} aria-live="polite">
-        {SAVE_WORDS[saveState]}
-      </span>
-      <Button variant="secondary" onClick={save} disabled={saveState === 'saving'}>Save</Button>
-      <Button variant="secondary" onClick={saveState === 'saved' ? check : save} loading={checking}>Validate</Button>
-      <Button onClick={startRun} loading={running}>Run</Button>
-      <Button
-        variant="secondary"
-        disabled // schedules and app events come after 12 December, so nothing can be activated yet
-        title={canActivate ? 'Activating schedules and app events comes after 12 December.' : 'Only workflows that start on a schedule or an app event can be activated. Use Run for this one.'}
-      >
-        Activate
-      </Button>
+    // The name takes all the room it needs and wraps to a second row of
+    // buttons on narrow screens, so it is never cut off.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-card px-4 py-2.5">
+      <div className="group flex min-w-[16rem] max-w-full flex-[1_1_auto] items-center gap-1.5">
+        <label className="sr-only" htmlFor="workflow-title">Workflow name</label>
+        <input
+          id="workflow-title"
+          value={workflow.title}
+          onChange={(e) => setTitle(e.target.value)}
+          title="Click to rename"
+          className="field-sizing-content max-w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink hover:border-line focus-visible:border-accent focus-visible:outline-none"
+        />
+        <Pencil size={15} aria-hidden="true" className="shrink-0 text-ink-muted opacity-0 transition group-hover:opacity-100" />
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <span className={`mr-1 flex items-center gap-1 text-xs ${saved.tone}`} aria-live="polite">
+          {saved.Icon && <saved.Icon size={13} aria-hidden="true" className={saveState === 'saving' ? 'animate-spin' : ''} />}
+          {saved.word}
+        </span>
+        <Button variant="secondary" onClick={save} disabled={saveState === 'saving'}>Save</Button>
+        <Button variant="secondary" onClick={saveState === 'saved' ? check : save} loading={checking}>Validate</Button>
+        <Button
+          variant="secondary"
+          disabled // schedules and app events come later, so nothing can be activated yet
+          title={canActivate ? 'Activating schedules and app events is coming soon.' : 'Only workflows that start on a schedule or an app event can be activated. Use Run for this one.'}
+        >
+          Activate
+        </Button>
+        {/* Run is the one strong button, so it sits last, where the eye ends. */}
+        <Button onClick={startRun} loading={running}>
+          <span className="flex items-center gap-1.5">
+            <Play size={14} aria-hidden="true" className="fill-current" />
+            Run
+          </span>
+        </Button>
+      </div>
     </div>
   )
 }

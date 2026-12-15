@@ -148,5 +148,242 @@
         }
       ]
     }
+  },
+  {
+    "template_id": "drive-run-report",
+    "name": "Save a run report to Google Drive",
+    "description": "Press Run and Droplet creates a Google Doc in My Drive that says when the run started.",
+    "category": "Files",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "report",
+          "node_type": "action",
+          "provider": "google_drive",
+          "action_name": "upload_file",
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "folder": "root",
+            "file_name": [
+              {
+                "text": "Droplet run report"
+              }
+            ],
+            "file_type": "doc",
+            "content": [
+              {
+                "text": "This report was made by Droplet.\nThe run started at "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "started_at"
+                }
+              },
+              {
+                "text": "."
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-report",
+          "source": "trigger",
+          "target": "report",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "sheet-log-and-slack",
+    "name": "Log each run in a Google Sheet",
+    "description": "Adds a row with the start time to your sheet, then posts the row number and the sheet's link in Slack.",
+    "category": "Spreadsheets",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "log",
+          "node_type": "action",
+          "provider": "google_sheets",
+          "action_name": "add_row",
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "spreadsheet": "",
+            "sheet": "",
+            "values": [
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "started_at"
+                }
+              },
+              {
+                "text": "\nRun from Droplet"
+              }
+            ]
+          }
+        },
+        {
+          "node_id": "slack",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 720,
+            "y": 160
+          },
+          "config": {
+            "message": [
+              {
+                "text": "Droplet logged a run in row "
+              },
+              {
+                "chip": {
+                  "node_id": "log",
+                  "output": "row_number"
+                }
+              },
+              {
+                "text": ": "
+              },
+              {
+                "chip": {
+                  "node_id": "log",
+                  "output": "url"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-log",
+          "source": "trigger",
+          "target": "log",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "log-slack",
+          "source": "log",
+          "target": "slack",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "sheet-summary-to-slack",
+    "name": "Share a sheet summary in Slack",
+    "description": "Reads the rows of a Google Sheet and posts how many there are and the latest one in Slack.",
+    "category": "Spreadsheets",
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "manual",
+          "position": {
+            "x": 80,
+            "y": 160
+          },
+          "config": {}
+        },
+        {
+          "node_id": "read",
+          "node_type": "action",
+          "provider": "google_sheets",
+          "action_name": "read_rows",
+          "position": {
+            "x": 400,
+            "y": 160
+          },
+          "config": {
+            "spreadsheet": "",
+            "sheet": "",
+            "skip_header": true,
+            "max_rows": 20
+          }
+        },
+        {
+          "node_id": "slack",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 720,
+            "y": 160
+          },
+          "config": {
+            "message": [
+              {
+                "text": "The sheet has "
+              },
+              {
+                "chip": {
+                  "node_id": "read",
+                  "output": "row_count"
+                }
+              },
+              {
+                "text": " rows. The latest one is: "
+              },
+              {
+                "chip": {
+                  "node_id": "read",
+                  "output": "last_row"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-read",
+          "source": "trigger",
+          "target": "read",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "read-slack",
+          "source": "read",
+          "target": "slack",
+          "sourceHandle": "main"
+        }
+      ]
+    }
   }
 ]

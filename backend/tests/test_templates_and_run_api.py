@@ -49,3 +49,30 @@ def test_template_list_is_public_but_using_one_needs_login():
     client = TestClient(app)
     assert client.get("/api/templates").status_code == 200
     assert client.post("/api/templates/practice-run/use").status_code == 401
+
+
+def test_drive_report_template_is_ready_and_fills_in_the_start_time():
+    from app.services.engine.runner import execute
+
+    t = next(t for t in load_templates() if t["template_id"] == "drive-run-report")
+    r = validate_workflow(t["graph"]["nodes"], t["graph"]["edges"], account_ready=lambda p, c: True)
+    assert r["is_valid"], r["problems"]
+    calls = []
+
+    def fake(provider, action, config, connection_id):
+        calls.append((provider, action, config))
+        return {"url": "https://docs.google.com/document/d/x", "name": "Droplet run report"}
+
+    out = execute(t["graph"], action_runner=fake)
+    assert out["status"] == "success"
+    provider, action, config = calls[0]
+    assert (provider, action, config["folder"]) == ("google_drive", "upload_file", "root")
+    assert "The run started at 20" in config["content"]
+
+
+def test_sheet_templates_leave_only_the_spreadsheet_and_channel_to_pick():
+    for template_id in ("sheet-log-and-slack", "sheet-summary-to-slack"):
+        t = next(t for t in load_templates() if t["template_id"] == template_id)
+        r = validate_workflow(t["graph"]["nodes"], t["graph"]["edges"], account_ready=lambda p, c: True)
+        missing = {(p["node_id"], p.get("field")) for p in r["problems"] if p["level"] == "error"}
+        assert {f for _, f in missing} <= {"spreadsheet", "channel"}, (template_id, r["problems"])

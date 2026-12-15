@@ -21,7 +21,7 @@ from pathlib import Path
 import httpx
 
 PORT = 8765
-REDIRECT_URI = f"http://127.0.0.1:{PORT}/"
+REDIRECT_URI = f"http://127.0.0.1:{PORT}"
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",  # add and read rows
     "https://www.googleapis.com/auth/drive",  # list folders, create files and folders

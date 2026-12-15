@@ -71,6 +71,16 @@ def test_list_filters_by_logged_in_user():
     assert ("eq", ("user_id", USER_ID)) in db.log
 
 
+def test_list_adds_the_apps_each_workflow_uses():
+    rows = [
+        {"workflow_id": "w1", "title": "A", "provider": "slack"},
+        {"workflow_id": "w1", "title": "A", "provider": None},
+    ]
+    res = send("GET", "/api/workflows", FakeDB(rows))
+    assert res.status_code == 200
+    assert all(w["apps"] == ["slack"] for w in res.json())
+
+
 def test_create_goes_through_atomic_save():
     db = FakeDB({"workflow_id": "w1", "nodes": []})
     body = {
