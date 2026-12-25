@@ -14,6 +14,10 @@ Droplet asks the app every few minutes ("poll"). How it works:
     again at the next check. Nothing is lost: `since` hasn't moved.
   * Editing the start step's form or account starts the watch afresh.
 
+Some apps tell Droplet instead of being asked ("event" starts, such as a
+new Slack message). Activate only records the watch; the app's request
+reaches api/events.py, which hands it to deliver_event().
+
 It has its own thread, so a slow app never delays a schedule. The app's own
 code (check_<trigger> in its connectors folder) decides what counts as new.
 """
@@ -31,6 +35,8 @@ from app.services.engine.schedules import ScheduleError
 log = logging.getLogger(__name__)
 
 DEFAULT_POLL_MINUTES = 5
+# Event starts are never polled: their next check is "never".
+NEVER = "9999-12-31T00:00:00+00:00"
 
 
 def _db():
@@ -47,18 +53,27 @@ def trigger_of(nodes: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 def _spec(provider: str, name: str):
     manifest = get_app(provider)
-    return next((t for t in manifest.triggers if t.name == name), None) if manifest else None
+    return (
+        next((t for t in manifest.triggers if t.name == name), None)
+        if manifest
+        else None
+    )
 
 
 def _watching(trigger: dict[str, Any]) -> dict[str, Any]:
-    return {"config": trigger.get("config") or {}, "connection_id": trigger.get("connection_id")}
+    return {
+        "config": trigger.get("config") or {},
+        "connection_id": trigger.get("connection_id"),
+    }
 
 
 def _minutes(spec: Any) -> int:
     return (spec.poll_minutes if spec else None) or DEFAULT_POLL_MINUTES
 
 
-def _check(trigger: dict[str, Any], since: dict[str, Any], user_id: str) -> dict[str, Any]:
+def _check(
+    trigger: dict[str, Any], since: dict[str, Any], user_id: str
+) -> dict[str, Any]:
     return check_trigger(
         trigger["provider"],
         trigger["action_name"],
@@ -78,12 +93,16 @@ def activate(workflow: dict[str, Any], user_id: str) -> dict[str, Any]:
         raise ScheduleError("Fix the problems in this workflow before switching it on.")
     trigger = trigger_of(workflow["nodes"])
     spec = _spec(trigger["provider"], trigger["action_name"]) if trigger else None
-    if spec is None or not spec.available or spec.kind != "poll":
+    if spec is None or not spec.available or spec.kind not in ("poll", "event"):
         raise ScheduleError("Droplet can't watch for this start yet.")
-    try:
-        first = _check(trigger, {}, user_id)
-    except ConnectorError as exc:
-        raise ScheduleError(exc.message) from exc
+    event = spec.kind == "event"
+    if event:
+        first = {"since": {}}
+    else:
+        try:
+            first = _check(trigger, {}, user_id)
+        except ConnectorError as exc:
+            raise ScheduleError(exc.message) from exc
     now = datetime.now(UTC)
     row = {
         "workflow_id": workflow["workflow_id"],
@@ -92,7 +111,9 @@ def activate(workflow: dict[str, Any], user_id: str) -> dict[str, Any]:
         "trigger_name": trigger["action_name"],
         "watching": _watching(trigger),
         "since": first["since"],
-        "next_check_at": (now + timedelta(minutes=_minutes(spec))).isoformat(),
+        "next_check_at": NEVER
+        if event
+        else (now + timedelta(minutes=_minutes(spec))).isoformat(),
         "last_check_at": now.isoformat(),
         "last_error": None,
     }
@@ -107,7 +128,9 @@ def activate(workflow: dict[str, Any], user_id: str) -> dict[str, Any]:
     ).eq("user_id", user_id).execute()
     return {
         "next_run_at": None,  # it runs when something new arrives, not at a set time
-        "summary": f"{spec.label}, checked every {_minutes(spec)} minutes",
+        "summary": f"{spec.label}, as soon as it happens"
+        if event
+        else f"{spec.label}, checked every {_minutes(spec)} minutes",
     }
 
 
@@ -137,7 +160,9 @@ def tick(now: datetime | None = None, start_worker=None) -> int:
         try:
             queued += _check_one(watch, now, start_worker)
         except Exception:  # one broken watch must not stop the others
-            log.exception("Checking the start of workflow %s failed", watch["workflow_id"])
+            log.exception(
+                "Checking the start of workflow %s failed", watch["workflow_id"]
+            )
     return queued
 
 
@@ -153,7 +178,8 @@ def _check_one(watch: dict[str, Any], now: datetime, start_worker) -> int:
         or not workflow.get("is_active")
         or not workflow.get("is_valid")
         or spec is None
-        or (trigger["provider"], trigger["action_name"]) != (watch["provider"], watch["trigger_name"])
+        or (trigger["provider"], trigger["action_name"])
+        != (watch["provider"], watch["trigger_name"])
     ):
         # Deleted, switched off, edited into something that can't run, or given another start.
         schedules.deactivate(workflow_id, user_id)
@@ -184,7 +210,9 @@ def _check_one(watch: dict[str, Any], now: datetime, start_worker) -> int:
     queued = 0
     for item in found["items"]:
         try:
-            run_service.start_run(workflow, user_id, trigger_type="app", trigger_data=item)
+            run_service.start_run(
+                workflow, user_id, trigger_type="app", trigger_data=item
+            )
         except run_service.DailyLimitReached:
             log.info(
                 "Workflow %s: %d new item(s) skipped, daily limit reached",
@@ -195,6 +223,75 @@ def _check_one(watch: dict[str, Any], now: datetime, start_worker) -> int:
         queued += 1
     if queued:
         start_worker(workflow_id)
+    return queued
+
+
+# ----------------------------------------------------------------- Events
+
+
+def deliver_event(
+    provider: str,
+    trigger_name: str,
+    item: dict[str, Any],
+    *,
+    matches,
+    event_id: str,
+    start_worker=None,
+) -> int:
+    """An app told Droplet something happened. Queues one run per switched-on
+    workflow whose start step matches. matches(config) decides, for example
+    "is this the channel the start step picked?". event_id stops the same
+    event running a workflow twice when the app sends it again.
+    Returns how many runs were queued."""
+    from app.services.engine import run_service
+
+    start_worker = start_worker or schedules._start_worker
+    watches = (
+        _db()
+        .table("app_triggers")
+        .select("*")
+        .eq("provider", provider)
+        .eq("trigger_name", trigger_name)
+        .execute()
+    ).data or []
+    queued = 0
+    for watch in watches:
+        workflow_id, user_id = watch["workflow_id"], watch["user_id"]
+        try:
+            if event_id in ((watch.get("since") or {}).get("seen") or []):
+                continue
+            workflow = schedules._load(workflow_id, user_id)
+            trigger = trigger_of(workflow["nodes"]) if workflow else None
+            if (
+                not workflow
+                or not workflow.get("is_active")
+                or not workflow.get("is_valid")
+                or not trigger
+                or (trigger["provider"], trigger["action_name"])
+                != (provider, trigger_name)
+            ):
+                schedules.deactivate(workflow_id, user_id)
+                continue
+            if not matches(trigger.get("config") or {}):
+                continue
+            seen = ([event_id] + ((watch.get("since") or {}).get("seen") or []))[:20]
+            _db().table("app_triggers").update(
+                {
+                    "since": {"seen": seen},
+                    "last_check_at": datetime.now(UTC).isoformat(),
+                }
+            ).eq("workflow_id", workflow_id).eq("user_id", user_id).execute()
+            try:
+                run_service.start_run(
+                    workflow, user_id, trigger_type="app", trigger_data=item
+                )
+            except run_service.DailyLimitReached:
+                log.info("Workflow %s: event skipped, daily limit reached", workflow_id)
+                continue
+            queued += 1
+            start_worker(workflow_id)
+        except Exception:  # one broken workflow must not stop the others
+            log.exception("Delivering an event to workflow %s failed", workflow_id)
     return queued
 
 

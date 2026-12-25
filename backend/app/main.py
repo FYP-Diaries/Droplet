@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, connectors, execution, node_types, templates, workflows
+from app.api import auth, connectors, events, execution, node_types, templates, workflows
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.services.engine import app_triggers, schedules
@@ -36,6 +36,7 @@ app.include_router(execution.router)
 app.include_router(execution.limits_router)
 app.include_router(node_types.router)
 app.include_router(connectors.router)
+app.include_router(events.router)
 
 
 @app.get("/health")
