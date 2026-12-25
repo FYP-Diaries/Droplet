@@ -24,11 +24,18 @@ import AppIcon from '@/components/common/AppIcon'
 import { Button, StatusLabel } from '@/components/ui'
 import ConfigField from '@/components/drawers/ConfigFields'
 import { KINDS } from '@/lib/nodeKinds'
-import { isVisible } from '@/lib/showIf'
 import { availableResults, upstreamForCheck } from '@/lib/upstream'
 import { getNodeTypes, validateNodeConfig } from '@/services/nodeTypeService'
 import { listApps } from '@/services/optionsService'
 import { useWorkflowStore } from '@/store/workflowStore'
+
+// Should this field show, given the other values? (the definition's show_if)
+function isVisible(field, config, fields) {
+  if (!field.show_if) return true
+  let current = config[field.show_if.field]
+  if (current === undefined) current = fields.find((f) => f.key === field.show_if.field)?.default
+  return field.show_if.equals.includes(current)
+}
 
 const CHECK_DELAY_MS = 300
 

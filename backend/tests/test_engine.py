@@ -126,11 +126,23 @@ def test_condition_without_no_path_is_only_a_warning():
     assert codes(r, "warning") == ["no_false_path"]
 
 
-def test_bad_handle_and_coming_soon():
+def test_bad_handle_and_coming_soon(monkeypatch):
     r = check([trigger(), slack(), slack("x")], [wire("t", "s", "true"), wire("t", "x")])
     assert "bad_wire" in codes(r)
-    loop = {"node_id": "l", "node_type": "loop", "config": {"items": "x"}}
-    assert "not_available" in codes(check([trigger(), loop], [wire("t", "l")]))
+    # Any step the catalogue marks as not available yet is refused. Slack is
+    # switched off here so the test doesn't depend on which apps are on today.
+    import app.services.engine.validation as validation
+
+    real = validation.get_definition
+
+    def switched_off(node_type, provider=None, action_name=None):
+        defn = real(node_type, provider, action_name)
+        if defn is None or provider != "slack":
+            return defn
+        return type(defn).model_validate({**defn.model_dump(), "available": False})
+
+    monkeypatch.setattr(validation, "get_definition", switched_off)
+    assert "not_available" in codes(check([trigger(), slack()], [wire("t", "s")]))
 
 
 # ---------------------------------------------------------------- conditions

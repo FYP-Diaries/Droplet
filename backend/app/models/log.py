@@ -34,6 +34,8 @@ class RunOutcome(BaseModel):
     finished_at: str
     duration_ms: int
     node_results: list[NodeResult]
+    # AI Agent calls this run made; they count toward the daily allowance (D-15).
+    ai_calls: int = 0
 
 
 class ExecutionLog(RunOutcome):
@@ -43,7 +45,8 @@ class ExecutionLog(RunOutcome):
     workflow_id: str | None = None  # None once the workflow is deleted with "keep history"
     workflow_title: str = ""
     user_id: str
-    trigger_type: str = "manual"
+    trigger_type: str = "manual"  # manual, schedule or event: what started the run
+    trigger_data: dict[str, Any] = {}
     trigger_node_id: str | None = None
     graph_snapshot: dict[str, Any] = {}
     queued_at: str

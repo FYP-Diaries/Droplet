@@ -17,7 +17,7 @@ Droplet bridges this gap by providing:
 2. **Form-Based Node Configuration**: Zero raw code—configure node actions, triggers, and parameters exclusively through dynamic side drawers.
 3. **Server-Side Execution Engine**: Independent, graph-parsed sequential and conditional execution running asynchronously on the server.
 4. **Native RAG Integration**: Attach PDF/DOCX documents to AI nodes using `Supabase pgvector` embeddings for grounded document querying.
-5. **System Onboarding SLM Copilot**: Built-in Small Language Model assistant to guide setup and diagnose workflow execution errors in plain English.
+5. **System Onboarding SLM**: Built-in Small Language Model assistant to guide setup and diagnose workflow execution errors in plain English.
 
 ---
 
@@ -27,7 +27,7 @@ The platform is divided into **10 core functional modules**:
 
 ```
 
-[ Visual Canvas ] ──► [ Form Config Drawer ] ──► [ Workflow Engine ] ──► [ Integrations (Slack/Notion) ] │ │ ▼ ▼ [ SLM Copilot Assistant ] [ Supabase Postgres + pgvector ]
+[ Visual Canvas ] ──► [ Form Config Drawer ] ──► [ Workflow Engine ] ──► [ Integrations (Slack/Notion) ] │ │ ▼ ▼ [ System Onboarding SLM ] [ Supabase Postgres + pgvector ]
 
 ```
 
@@ -40,9 +40,43 @@ The platform is divided into **10 core functional modules**:
 | **Module V** | AI Agent &amp; RAG Vector Pipeline | **Fayzan &amp; Ifra** |
 | **Module VI** | User Auth &amp; Access Control | **Fayzan &amp; Ifra** |
 | **Module VII** | Data Persistence &amp; Supabase Schema | **Ifra Ahmed** |
-| **Module VIII**| Fine-Tuned SLM Copilot Serving | **Fayzan &amp; Ifra** |
+| **Module VIII**| Fine-Tuned System Onboarding SLM | **Fayzan &amp; Ifra** |
 | **Module IX** | Execution Monitoring &amp; Activity Logs | **Fayzan Mahmood** |
 | **Module X** | Cloud Infrastructure &amp; CI/CD Deployment | **Fayzan &amp; Ifra** |
+
+---
+
+## 🗂️ Where things are
+
+```
+backend/app/
+  main.py               starts the API and adds every router
+  api/                  HTTP routes: auth, workflows, execution (validate, run), templates, node_types, connectors
+  core/                 config and limits, database clients, login-token check, token encryption, error shape
+  models/               request and response shapes (Pydantic)
+  services/
+    node_catalogue.py   every step type as data (fields, outputs, exits)
+    node_config.py      form rules, shared by the form and the validator
+    error_catalogue.py  the 10 plain error categories and their fixes
+    connectors/         one file per app (Slack, Google, Notion) behind run_action()
+    engine/             graph, validation, chips, If / Else, runner, run queue
+  templates/            starter workflows (JSON)
+backend/tests/          pytest suite
+
+frontend/src/
+  App.jsx               routes
+  pages/                one file per screen; pages/dev/ holds dev-only previews
+  components/
+    canvas/             the editor canvas, toolbar, palette, wires, run splash
+    nodes/              StepNode.jsx (the step card) and kinds.jsx (the five step kinds)
+    drawers/            the right-panel settings form and its field types
+    editor/             the bottom guide bar
+    layout/ ui/ auth/   app frame, shared UI pieces, sign-up and login parts
+  store/                workflowStore.js, the editor's state
+  services/             calls to the backend and Supabase
+  lib/                  small helpers (problems, apps, onboarding, field checks)
+docs/                   setup guides for the demo, Google and app tokens
+```
 
 ---
 

@@ -12,8 +12,7 @@ from app.services.connectors import (
     run_action,
 )
 from app.services.connectors import slack as slack_mod
-from app.services.engine_contract import ERROR_CATEGORIES_EXPECTED
-from app.services.error_catalogue import CATEGORIES, explain
+from app.services.error_catalogue import CATEGORIES, ERROR_CATEGORIES_EXPECTED, explain
 
 
 class FakeSlack(list):

@@ -1,10 +1,14 @@
 """Queues and stores runs (execution_logs is the queue, Baseline 2.6).
 
 * start_run() checks the daily limit, then adds a "queued" row holding the
-  exact graph the run will use (graph_snapshot).
+  exact graph the run will use (graph_snapshot) and what started it
+  (trigger_type: manual, schedule or event; trigger_data: its fields).
+* Runs and AI Agent calls share the daily allowance (D-15): usage_today()
+  counts both, and the engine gets the AI calls still allowed.
 * process_queue() runs the queued rows of one workflow, oldest first, one at
   a time, so two runs of the same workflow never overlap.
-* After each run only the latest 50 runs of that workflow are kept.
+* After each run only the latest runs of that workflow are kept
+  (KEEP_RUNS_PER_WORKFLOW in core/config.py).
 
 Runs are written with the backend's own key (users can only read their
 runs), always filtered by the run's user.
@@ -19,9 +23,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.core.config import settings
 from app.models.log import RunOutcome
 from app.services.engine.actions import ActionRunner, default_action_runner
+from app.services.engine.agent import AgentRunner, default_agent_runner
 from app.services.engine.runner import execute
-
-KEEP_RUNS_PER_WORKFLOW = 50
 
 _locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 _locks_guard = threading.Lock()
@@ -48,26 +51,41 @@ def start_of_today_utc(timezone_name: str | None, now: datetime | None = None) -
     return midnight.astimezone(UTC)
 
 
-def runs_today(user_id: str) -> int:
-    db = _db()
+def user_timezone(user_id: str) -> str | None:
     profile = (
-        db.table("profiles").select("timezone").eq("user_id", user_id).maybe_single().execute()
+        _db().table("profiles").select("timezone").eq("user_id", user_id).maybe_single().execute()
     )
-    tz = (profile.data or {}).get("timezone") if profile is not None else None
-    since = start_of_today_utc(tz).isoformat()
+    return (profile.data or {}).get("timezone") if profile is not None else None
+
+
+def usage_today(user_id: str) -> int:
+    """Runs started today plus AI Agent calls made today, in the user's time zone."""
+    since = start_of_today_utc(user_timezone(user_id)).isoformat()
     res = (
-        db.table("execution_logs")
-        .select("log_id", count="exact")
+        _db()
+        .table("execution_logs")
+        .select("ai_calls")
         .eq("user_id", user_id)
         .gte("queued_at", since)
         .execute()
     )
-    return res.count or 0
+    rows = res.data or []
+    return len(rows) + sum(int(r.get("ai_calls") or 0) for r in rows)
 
 
-def start_run(workflow: dict[str, Any], user_id: str) -> dict[str, Any]:
-    """Queue a manual run. Raises DailyLimitReached when the user is at the limit."""
-    if runs_today(user_id) >= settings.DAILY_RUN_LIMIT:
+# Kept for older callers; counts AI calls too since D-15.
+runs_today = usage_today
+
+
+def start_run(
+    workflow: dict[str, Any],
+    user_id: str,
+    *,
+    trigger_type: str = "manual",
+    trigger_data: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Queue a run. Raises DailyLimitReached when the user is at the limit."""
+    if usage_today(user_id) >= settings.DAILY_RUN_LIMIT:
         raise DailyLimitReached
     trigger = next((n for n in workflow["nodes"] if n.get("node_type") == "trigger"), None)
     row = {
@@ -75,7 +93,8 @@ def start_run(workflow: dict[str, Any], user_id: str) -> dict[str, Any]:
         "workflow_title": workflow.get("title") or "",
         "user_id": user_id,
         "status": "queued",
-        "trigger_type": "manual",
+        "trigger_type": trigger_type,
+        "trigger_data": trigger_data or {},
         "trigger_node_id": trigger["node_id"] if trigger else None,
         "graph_snapshot": {
             "version": workflow.get("version"),
@@ -91,19 +110,23 @@ def _lock_for(workflow_id: str) -> threading.Lock:
         return _locks[workflow_id]
 
 
-def process_queue(workflow_id: str, action_runner: ActionRunner | None = None) -> None:
+def process_queue(
+    workflow_id: str,
+    action_runner: ActionRunner | None = None,
+    agent_runner: AgentRunner | None = None,
+) -> None:
     """Run every queued run of this workflow, oldest first. Safe to call twice:
     a second caller returns at once while the first is still working."""
     lock = _lock_for(workflow_id)
     if not lock.acquire(blocking=False):
         return
     try:
-        runner = action_runner or default_action_runner()
+        agent = agent_runner or default_agent_runner()
         db = _db()
         while True:
             res = (
                 db.table("execution_logs")
-                .select("log_id,user_id,graph_snapshot")
+                .select("log_id,user_id,graph_snapshot,trigger_data")
                 .eq("workflow_id", workflow_id)
                 .eq("status", "queued")
                 .order("queued_at")
@@ -118,8 +141,18 @@ def process_queue(workflow_id: str, action_runner: ActionRunner | None = None) -
                 {"status": "running", "started_at": datetime.now(UTC).isoformat()}
             ).eq("log_id", log_id).eq("user_id", user_id).execute()
 
+            # This run already counts once; AI calls may use what is left.
+            allowance = max(0, settings.DAILY_RUN_LIMIT - usage_today(user_id))
+            # App steps use the connections of the user who owns the workflow.
+            runner = action_runner or default_action_runner(user_id)
             outcome = RunOutcome.model_validate(
-                execute(run["graph_snapshot"], action_runner=runner)
+                execute(
+                    run["graph_snapshot"],
+                    action_runner=runner,
+                    agent_runner=agent,
+                    ai_allowance=allowance,
+                    trigger_data=run.get("trigger_data") or {},
+                )
             ).model_dump(mode="json")
 
             db.table("execution_logs").update(outcome).eq("log_id", log_id).eq(
@@ -138,7 +171,7 @@ def _prune(workflow_id: str, user_id: str) -> None:
         .eq("workflow_id", workflow_id)
         .eq("user_id", user_id)
         .order("queued_at", desc=True)
-        .range(KEEP_RUNS_PER_WORKFLOW, KEEP_RUNS_PER_WORKFLOW + 500)
+        .range(settings.KEEP_RUNS_PER_WORKFLOW, settings.KEEP_RUNS_PER_WORKFLOW + 500)
         .execute()
     )
     ids = [r["log_id"] for r in old.data or []]

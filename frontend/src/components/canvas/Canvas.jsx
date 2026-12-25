@@ -16,22 +16,12 @@ import CanvasToolbar from '@/components/canvas/CanvasToolbar'
 import FlagEdge from '@/components/canvas/FlagEdge'
 import RunSplash from '@/components/canvas/RunSplash'
 import StepMenu from '@/components/canvas/StepMenu'
-import AINode from '@/components/nodes/AINode'
-import ActionNode from '@/components/nodes/ActionNode'
-import ConditionNode from '@/components/nodes/ConditionNode'
-import LoopNode from '@/components/nodes/LoopNode'
-import TriggerNode from '@/components/nodes/TriggerNode'
-import { wireProblems } from '@/lib/wireProblems'
+import { NODE_TYPES } from '@/components/nodes/kinds'
+import { wireProblems } from '@/lib/problems'
 import { useWorkflowStore } from '@/store/workflowStore'
 
 // One drawing per kind of step; the names match node_type in the database.
-const nodeTypes = {
-  trigger: TriggerNode,
-  action: ActionNode,
-  condition: ConditionNode,
-  loop: LoopNode,
-  ai_agent: AINode,
-}
+const nodeTypes = NODE_TYPES
 const edgeTypes = { flag: FlagEdge }
 export const DRAG_TYPE = 'application/droplet-step'
 const GRID = 16

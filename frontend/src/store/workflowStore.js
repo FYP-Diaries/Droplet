@@ -16,7 +16,15 @@
 import { create } from 'zustand'
 import { addEdge, applyEdgeChanges, applyNodeChanges } from '@xyflow/react'
 import { getNodeTypes } from '@/services/nodeTypeService'
-import { getRun, getWorkflow, runWorkflow, saveWorkflow, validateWorkflow } from '@/services/workflowService'
+import {
+  activateWorkflow,
+  deactivateWorkflow,
+  getRun,
+  getWorkflow,
+  runWorkflow,
+  saveWorkflow,
+  validateWorkflow,
+} from '@/services/workflowService'
 import { typeIdFor } from '@/lib/nodeKinds'
 
 const AUTOSAVE_MS = 1500
@@ -94,7 +102,7 @@ function tidyPositions(nodes, edges) {
       if (column.has(e.target) && column.get(e.target) >= depth) return
       if (depth > nodes.length) return // a circle; stop
       column.set(e.target, depth)
-      const branch = e.sourceHandle === 'false' ? 1 : e.sourceHandle === 'true' ? -1 : 0
+      const branch = { true: -1, each: -1, false: 1, done: 1 }[e.sourceHandle] ?? 0
       rowKey.set(e.target, rowKey.get(id) * 10 + branch + i * 0.1)
       queue.push(e.target)
     })
@@ -135,6 +143,8 @@ function defaultsFor(definition) {
 export const useWorkflowStore = create((set, get) => ({
   catalogue: null, // { list, byId } from GET /api/node-types
   workflow: null, // { workflow_id, title, description, is_valid, is_active, version }
+  schedule: null, // after Activate: { next_run_at, summary }
+  activating: false,
   nodes: [],
   edges: [],
   selectedNodeId: null,
@@ -421,6 +431,33 @@ export const useWorkflowStore = create((set, get) => ({
       get().followRun(log_id)
     } catch (err) {
       set({ message: err.message })
+    }
+  },
+
+  // Activate / Deactivate (DFR-012/013): only for workflows that start on a
+  // schedule. The backend checks the workflow and the 3-schedule limit.
+  async toggleActive() {
+    const wf = get().workflow
+    if (!wf) return
+    set({ activating: true })
+    try {
+      if (wf.is_active) {
+        await deactivateWorkflow(wf.workflow_id)
+        set({ workflow: { ...get().workflow, is_active: false }, schedule: null, message: null })
+      } else {
+        if (get().saveState !== 'saved') await get().save()
+        const result = await get().check()
+        if (!result?.is_valid) {
+          set({ message: 'This workflow isn\'t ready yet. Follow the Next step below, then switch it on.' })
+          return
+        }
+        const on = await activateWorkflow(wf.workflow_id)
+        set({ workflow: { ...get().workflow, is_active: true }, schedule: on, message: null })
+      }
+    } catch (err) {
+      set({ message: err.message })
+    } finally {
+      set({ activating: false })
     }
   },
 

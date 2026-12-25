@@ -2,6 +2,9 @@
 
 POST /api/workflows/{id}/validate  check the Baseline 2.4 rules, store the result
 POST /api/workflows/{id}/run       validate, check the daily limit, queue a manual run
+POST /api/workflows/{id}/activate  switch on a scheduled workflow (DFR-012, D-18)
+POST /api/workflows/{id}/deactivate  switch it off (DFR-013)
+GET  /api/limits                   every limit the front end shows, from core/config.py
 
 A run executes on the server in the background; the response returns at
 once with the run's log_id. Run history screens read execution_logs.
@@ -14,16 +17,22 @@ from app.api.workflows import get_workflow
 from app.core.config import settings
 from app.core.database import user_db
 from app.core.security import CurrentUser, get_current_user
-from app.services.engine import run_service
+from app.services.engine import run_service, schedules
 from app.services.engine.actions import default_account_check
 from app.services.engine.validation import validate_workflow
 
 router = APIRouter(prefix="/api/workflows", tags=["Execution"])
+limits_router = APIRouter(prefix="/api", tags=["Execution"])
+
+
+@limits_router.get("/limits")
+def limits():
+    return settings.limits()
 
 
 def _validate_and_store(workflow: dict, user_id: str, db: SyncPostgrestClient) -> dict:
     result = validate_workflow(
-        workflow["nodes"], workflow.get("edges") or [], account_ready=default_account_check()
+        workflow["nodes"], workflow.get("edges") or [], account_ready=default_account_check(user_id)
     )
     wf_update = {"is_valid": result["is_valid"]}
     if not result["is_valid"]:
@@ -73,7 +82,36 @@ def run(
     except run_service.DailyLimitReached:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
-            f"You've used all {settings.DAILY_RUN_LIMIT} runs for today. Runs reset at midnight.",
+            f"You've used all {settings.DAILY_RUN_LIMIT} runs and AI calls for today. "
+            "They reset at midnight.",
         ) from None
     background.add_task(run_service.process_queue, workflow_id)
     return {"log_id": log["log_id"], "status": log["status"], "warnings": result["problems"]}
+
+@router.post("/{workflow_id}/activate")
+def activate(
+    workflow_id: str,
+    user: CurrentUser = Depends(get_current_user),
+    db: SyncPostgrestClient = Depends(user_db),
+):
+    workflow = get_workflow(workflow_id, db)
+    result = _validate_and_store(workflow, user.user_id, db)
+    workflow["is_valid"] = result["is_valid"]
+    try:
+        schedule = schedules.activate(
+            workflow, user.user_id, run_service.user_timezone(user.user_id)
+        )
+    except schedules.ScheduleError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, exc.message) from None
+    return {"is_active": True, "next_run_at": schedule["next_run_at"], "summary": schedule["summary"]}
+
+
+@router.post("/{workflow_id}/deactivate")
+def deactivate(
+    workflow_id: str,
+    user: CurrentUser = Depends(get_current_user),
+    db: SyncPostgrestClient = Depends(user_db),
+):
+    get_workflow(workflow_id, db)  # 404 unless it is this user's workflow
+    schedules.deactivate(workflow_id, user.user_id)
+    return {"is_active": False}
