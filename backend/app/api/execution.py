@@ -2,7 +2,7 @@
 
 POST /api/workflows/{id}/validate  check the Baseline 2.4 rules, store the result
 POST /api/workflows/{id}/run       validate, check the daily limit, queue a manual run
-POST /api/workflows/{id}/activate  switch on a scheduled workflow (DFR-012, D-18)
+POST /api/workflows/{id}/activate  switch on a workflow that starts on a schedule or from an app (DFR-012)
 POST /api/workflows/{id}/deactivate  switch it off (DFR-013)
 GET  /api/limits                   every limit the front end shows, from core/config.py
 
@@ -17,7 +17,7 @@ from app.api.workflows import get_workflow
 from app.core.config import settings
 from app.core.database import user_db
 from app.core.security import CurrentUser, get_current_user
-from app.services.engine import run_service, schedules
+from app.services.engine import app_triggers, run_service, schedules
 from app.services.engine.actions import default_account_check
 from app.services.engine.validation import validate_workflow
 
@@ -77,6 +77,12 @@ def run(
                 "problems": result["problems"],
             },
         )
+    if app_triggers.trigger_of(workflow["nodes"]):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This workflow starts by itself when something new happens in the app. "
+            "Press Activate to switch it on.",
+        )
     try:
         log = run_service.start_run(workflow, user.user_id)
     except run_service.DailyLimitReached:
@@ -98,12 +104,16 @@ def activate(
     result = _validate_and_store(workflow, user.user_id, db)
     workflow["is_valid"] = result["is_valid"]
     try:
-        schedule = schedules.activate(
-            workflow, user.user_id, run_service.user_timezone(user.user_id)
-        )
+        if app_triggers.trigger_of(workflow["nodes"]):
+            started = app_triggers.activate(workflow, user.user_id)
+        else:
+            app_triggers.forget(workflow_id, user.user_id)  # it may have had an app start before
+            started = schedules.activate(
+                workflow, user.user_id, run_service.user_timezone(user.user_id)
+            )
     except schedules.ScheduleError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, exc.message) from None
-    return {"is_active": True, "next_run_at": schedule["next_run_at"], "summary": schedule["summary"]}
+    return {"is_active": True, "next_run_at": started["next_run_at"], "summary": started["summary"]}
 
 
 @router.post("/{workflow_id}/deactivate")

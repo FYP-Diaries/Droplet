@@ -129,7 +129,7 @@ def activate(workflow: dict[str, Any], user_id: str, timezone: str | None) -> di
     trigger = _trigger(workflow["nodes"])
     if not trigger or trigger.get("action_name") != "schedule":
         raise ScheduleError(
-            "Only workflows that start on a schedule can be switched on. "
+            "Only workflows that start by themselves can be switched on. "
             "This one starts when you press Run."
         )
     config = trigger.get("config") or {}
@@ -162,7 +162,9 @@ def activate(workflow: dict[str, Any], user_id: str, timezone: str | None) -> di
 
 def deactivate(workflow_id: str, user_id: str) -> None:
     db = _db()
-    db.table("schedules").delete().eq("workflow_id", workflow_id).eq("user_id", user_id).execute()
+    # A workflow has one start, so at most one of these has a row for it.
+    for table in ("schedules", "app_triggers"):
+        db.table(table).delete().eq("workflow_id", workflow_id).eq("user_id", user_id).execute()
     db.table("workflows").update({"is_active": False}).eq("workflow_id", workflow_id).eq(
         "user_id", user_id
     ).execute()

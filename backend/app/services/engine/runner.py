@@ -112,7 +112,12 @@ def execute(
         """Runs one step. Returns (input, output, live exits)."""
         nonlocal ai_calls
         if node.get("node_type") == "trigger":
-            if (node.get("action_name") or "manual") not in TRIGGERS_THAT_RUN:
+            if node.get("provider"):  # an app's start: its new item is in trigger_data
+                if not trigger_data:
+                    raise ActionFailed(
+                        "invalid_input", "This start needs something new from the app to run on."
+                    )
+            elif (node.get("action_name") or "manual") not in TRIGGERS_THAT_RUN:
                 raise ActionFailed("unknown", "This kind of trigger can't run yet.")
             return {}, {"started_at": _iso(started), **(trigger_data or {})}, {"main"}
         if node.get("node_type") == "ai_agent":

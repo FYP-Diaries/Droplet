@@ -3,7 +3,7 @@
 // Save never blocks. Validate saves any unsaved change, then runs the same
 // check autosave runs, and lists
 // problems in the bottom row. Run checks first, too. Activate is only for
-// workflows that start on a schedule (Baseline 2.3, D-18); a manual workflow
+// workflows that start by themselves, on a schedule or from an app; a manual one
 // is run, never activated, so the button stays disabled and says why. Once
 // on, the button reads "Switch off" and the next planned time shows beside it.
 import { Check, CircleAlert, LoaderCircle, Pencil, Play } from 'lucide-react'
@@ -27,7 +27,8 @@ export default function Controls() {
   const check = useWorkflowStore((s) => s.check)
   const checking = useWorkflowStore((s) => s.checking)
   const triggerKind = useWorkflowStore((s) => s.nodes.find((n) => n.data.node_type === 'trigger')?.data.action_name ?? null)
-  const canActivate = triggerKind === 'schedule'
+  const appStart = useWorkflowStore((s) => s.nodes.some((n) => n.data.node_type === 'trigger' && n.data.provider))
+  const canActivate = triggerKind === 'schedule' || appStart
   const toggleActive = useWorkflowStore((s) => s.toggleActive)
   const activating = useWorkflowStore((s) => s.activating)
   const schedule = useWorkflowStore((s) => s.schedule)
@@ -70,16 +71,21 @@ export default function Controls() {
           disabled={!canActivate && !workflow.is_active}
           title={
             workflow.is_active
-              ? 'Stop running this workflow on its schedule.'
+              ? 'Stop this workflow from starting by itself.'
               : canActivate
-                ? 'Run this workflow by itself on its schedule.'
-                : 'Only workflows that start on a schedule can be switched on. Use Run for this one.'
+                ? 'Let this workflow start by itself.'
+                : 'Only workflows that start by themselves can be switched on. Use Run for this one.'
           }
         >
           {workflow.is_active ? 'Switch off' : 'Activate'}
         </Button>
         {/* Run is the one strong button, so it sits last, where the eye ends. */}
-        <Button onClick={startRun} loading={running}>
+        <Button
+          onClick={startRun}
+          loading={running}
+          disabled={appStart}
+          title={appStart ? 'This workflow starts when something new happens in the app. Use Activate.' : undefined}
+        >
           <span className="flex items-center gap-1.5">
             <Play size={14} aria-hidden="true" className="fill-current" />
             Run

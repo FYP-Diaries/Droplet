@@ -81,7 +81,7 @@ class SchedTable(Table):
 class SchedDB(FakeDB):
     def __init__(self):
         super().__init__()
-        self.tables.update({"schedules": [], "workflows": [], "nodes": []})
+        self.tables.update({"schedules": [], "app_triggers": [], "workflows": [], "nodes": []})
 
     def table(self, name):
         return SchedTable(self.tables[name])
