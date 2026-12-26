@@ -14,7 +14,7 @@ const BRAND = {
     line: 'Your first automation takes about two minutes: pick a template, fill in a short form, press Run.',
     tab: 'Sign up',
   },
-  '/reset-password': { heading: 'Back in a minute', line: "It happens to everyone. We'll send you a link to choose a new password.", tab: 'Reset password' },
+  '/reset-password': { heading: 'Back in a minute', line: "It happens to everyone. We'll email you a code, then you choose a new password.", tab: 'Reset password' },
 }
 
 // The drop floats gently over water, and soft rings spread under it.

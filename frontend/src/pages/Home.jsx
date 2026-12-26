@@ -14,7 +14,6 @@ import { Button, Notice, StatusLabel } from '@/components/ui'
 import AppIcon from '@/components/common/AppIcon'
 import EmptyDrop from '@/components/common/EmptyDrop'
 import { useAuth } from '@/context/AuthContext'
-import { APPS } from '@/lib/apps'
 import { syncTimezone } from '@/lib/timezone'
 import { listApps } from '@/services/optionsService'
 import { listRuns } from '@/services/runService'
@@ -218,42 +217,34 @@ function Suggestions({ onboarding }) {
   )
 }
 
-// Connected apps come from the backend; every other app Droplet knows about is
-// shown greyed out as "Coming soon".
+// Every app from the backend: connected ones first, then the rest, then
+// those still coming soon. "Manage" goes to the Connected apps page.
 function YourApps({ apps }) {
   if (apps === null) return <p className="text-sm text-ink-muted">Loading…</p>
-  const ready = apps.filter((a) => APPS[a.provider])
-  // Notion is left out for now (review scope: Slack, Google Sheets, Google Drive).
-  const later = Object.keys(APPS).filter((p) => p !== 'notion' && !ready.some((a) => a.provider === p))
+  const order = (a) => (a.ready ? 0 : a.live ? 1 : 2)
+  const sorted = [...apps].sort((a, b) => order(a) - order(b))
   return (
-    <>
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {ready.map((a) => (
-          <li key={a.provider} className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2">
-            <AppIcon provider={a.provider} size={16} />
-            <span>
-              <span className="block text-sm font-semibold text-ink">{APPS[a.provider].name}</span>
+    <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {sorted.map((a) => (
+        <li
+          key={a.id}
+          className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 ${a.live ? 'border-line' : 'border-dashed border-line'}`}
+        >
+          <AppIcon provider={a.id} size={16} muted={!a.live} />
+          <span>
+            <span className={`block text-sm font-semibold ${a.live ? 'text-ink' : 'text-ink-muted'}`}>{a.name}</span>
+            {a.live ? (
               <span className={`flex items-center gap-1 text-xs ${a.ready ? 'text-success' : 'text-ink-muted'}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${a.ready ? 'bg-success' : 'bg-ink-muted'}`} aria-hidden="true" />
-                {a.ready ? 'Connected' : 'Not set up'}
+                {a.ready ? 'Connected' : 'Not connected'}
               </span>
-            </span>
-          </li>
-        ))}
-        {later.map((p) => (
-          <li key={p} className="flex items-center gap-2.5 rounded-lg border border-dashed border-line px-3 py-2">
-            <AppIcon provider={p} size={16} muted />
-            <span>
-              <span className="block text-sm font-semibold text-ink-muted">{APPS[p].name}</span>
+            ) : (
               <span className="text-xs text-ink-muted">Coming soon</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-ink-muted">
-        For now, connected apps use Droplet's shared demo accounts. Connecting your own accounts is coming soon.
-      </p>
-    </>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -329,7 +320,7 @@ export default function Home() {
           <Suggestions onboarding={user?.user_metadata?.onboarding} />
         </Block>
 
-        <Block title="Your apps">
+        <Block title="Your apps" link="/apps" linkText="Manage apps">
           <YourApps apps={apps} />
         </Block>
       </div>

@@ -10,6 +10,7 @@ function titleFor(path) {
   if (path.startsWith('/workflows/')) return 'Editor'
   if (path === '/runs') return 'Run history'
   if (path.startsWith('/runs/')) return 'Run details'
+  if (path === '/apps') return 'Connected apps'
   return null
 }
 

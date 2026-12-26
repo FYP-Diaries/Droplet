@@ -1,0 +1,1 @@
+"""Google Calendar: the code behind the manifest. Added on 23 Dec."""

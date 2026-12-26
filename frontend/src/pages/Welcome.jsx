@@ -6,7 +6,7 @@
 // Then a short "Here's where to start" screen suggests 2 or 3 templates.
 // Lives outside the AppShell, so there is no top bar here, only the wordmark.
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,6 +40,7 @@ import AppIcon from '@/components/common/AppIcon'
 import { Button, Notice } from '@/components/ui'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { needsOnboarding } from '@/lib/onboarding'
 import usePageTitle from '@/lib/usePageTitle'
 import { appsInWords, listTemplates } from '@/services/templateService'
 import { createFromTemplate } from '@/services/workflowService'
@@ -259,6 +260,9 @@ export default function Welcome() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const saved = user?.user_metadata?.onboarding
+  // Answered or skipped before? Then go Home. Checked once, when the page opens,
+  // so finishing the questions here still shows "Here's where to start".
+  const [alreadyDone] = useState(() => !needsOnboarding(user))
   const [answers, setAnswers] = useState(() => ({ ...EMPTY, ...(saved ?? {}) }))
   const [step, setStep] = useState(0)
   const [done, setDone] = useState(false)
@@ -281,7 +285,9 @@ export default function Welcome() {
       return { ...a, [question.key]: next }
     })
     // Single choice: move on by itself after a short beat, so it feels quick.
-    if (!question.multi && !last) setTimeout(() => setStep((s) => Math.min(s + 1, QUESTIONS.length - 1)), 220)
+    // It moves to the question after this one, so a quick double tap can't skip a question.
+    const nextStep = step + 1
+    if (!question.multi && !last) setTimeout(() => setStep((s) => (s === step ? nextStep : s)), 220)
   }
 
   async function save(extra) {
@@ -306,6 +312,8 @@ export default function Welcome() {
   async function skip() {
     if (await save({ skipped_at: new Date().toISOString() })) navigate('/home', { replace: true })
   }
+
+  if (alreadyDone) return <Navigate to="/home" replace />
 
   return (
     <div className="min-h-screen bg-paper">

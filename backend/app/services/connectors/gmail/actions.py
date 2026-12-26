@@ -1,0 +1,1 @@
+"""Gmail: the code behind the manifest. Added on 22 Dec."""

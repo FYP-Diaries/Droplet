@@ -24,11 +24,18 @@ import AppIcon from '@/components/common/AppIcon'
 import { Button, StatusLabel } from '@/components/ui'
 import ConfigField from '@/components/drawers/ConfigFields'
 import { KINDS } from '@/lib/nodeKinds'
-import { isVisible } from '@/lib/showIf'
 import { availableResults, upstreamForCheck } from '@/lib/upstream'
 import { getNodeTypes, validateNodeConfig } from '@/services/nodeTypeService'
 import { listApps } from '@/services/optionsService'
 import { useWorkflowStore } from '@/store/workflowStore'
+
+// Should this field show, given the other values? (the definition's show_if)
+function isVisible(field, config, fields) {
+  if (!field.show_if) return true
+  let current = config[field.show_if.field]
+  if (current === undefined) current = fields.find((f) => f.key === field.show_if.field)?.default
+  return field.show_if.equals.includes(current)
+}
 
 const CHECK_DELAY_MS = 300
 
@@ -56,15 +63,16 @@ function useOperators() {
   return operators
 }
 
-// Which apps can be used right now ({ slack: true, ... }); null while loading.
-function useAppReadiness() {
-  const [ready, setReady] = useState(null)
+// Every app with the user's accounts ({ slack: { ready, accounts, ... } });
+// null while loading, 'error' if it couldn't be loaded.
+function useApps() {
+  const [apps, setApps] = useState(null)
   useEffect(() => {
     listApps()
-      .then((apps) => setReady(Object.fromEntries(apps.map((a) => [a.provider, a.ready]))))
-      .catch(() => setReady('error'))
+      .then((list) => setApps(Object.fromEntries(list.map((a) => [a.id ?? a.provider, a]))))
+      .catch(() => setApps('error'))
   }, [])
-  return ready
+  return apps
 }
 
 function DeleteStep({ onDelete }) {
@@ -126,7 +134,7 @@ function StepForm({ node, definition }) {
   const definitionFor = useWorkflowStore((s) => s.definitionFor)
   const updateNodeConfig = useWorkflowStore((s) => s.updateNodeConfig)
   const operators = useOperators()
-  const appReady = useAppReadiness()
+  const apps = useApps()
 
   const [config, setConfig] = useState(() => node.data.config ?? {})
   const [touched, setTouched] = useState(() => new Set())
@@ -164,7 +172,18 @@ function StepForm({ node, definition }) {
   const leave = (key) => setTouched((t) => (t.has(key) ? t : new Set(t).add(key)))
 
   const visible = definition.fields.filter((f) => isVisible(f, config, definition.fields))
-  const openProblems = Object.keys(errors).filter((k) => visible.some((f) => f.key === k)).length
+  const problemKeys = Object.keys(errors).filter((k) => visible.some((f) => f.key === k))
+  const openProblems = problemKeys.length
+  // An empty setting is something "to fill in" (a to do), not a mistake "to fix".
+  const isBlank = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)
+  const toFill = problemKeys.filter((k) => isBlank(config[k])).length
+  const toFix = openProblems - toFill
+  const countWords = [
+    toFill && (toFill === 1 ? '1 setting to fill in' : `${toFill} settings to fill in`),
+    toFix && (toFix === 1 ? '1 setting to fix' : `${toFix} settings to fix`),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const appLabel = definition.group
 
   return (
@@ -173,7 +192,7 @@ function StepForm({ node, definition }) {
         {openProblems === 0 ? (
           <StatusLabel status="configured">Ready</StatusLabel>
         ) : (
-          <StatusLabel tone="warning">{openProblems === 1 ? '1 setting to fix' : `${openProblems} settings to fix`}</StatusLabel>
+          <StatusLabel tone={toFix ? 'error' : 'warning'}>{countWords}</StatusLabel>
         )}
         {checking && <span className="font-mono text-xs text-ink-muted">Checking…</span>}
       </div>
@@ -192,12 +211,12 @@ function StepForm({ node, definition }) {
               <div key={field.key} onBlur={() => leave(field.key)}>
               <ConfigField
                 field={field}
-                value={config[field.key] ?? (field.default ?? undefined)}
+                value={field.key === 'connection_id' ? node.data.connection_id : (config[field.key] ?? (field.default ?? undefined))}
                 error={touched.has(field.key) ? errors[field.key] : undefined}
-                onChange={(v) => change(field.key, v)}
+                onChange={(v) => (field.key === 'connection_id' ? updateNodeConfig(node.id, config, v || null) : change(field.key, v))}
                 results={results}
                 connectionId={node.data.connection_id}
-                appReady={appReady === null || appReady === 'error' ? appReady : Boolean(appReady[definition.provider])}
+                app={apps === null || apps === 'error' ? apps : apps[definition.provider]}
                 appLabel={appLabel}
                 operators={operators}
               />

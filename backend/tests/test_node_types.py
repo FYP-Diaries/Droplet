@@ -36,6 +36,11 @@ def test_demo_nodes_are_available():
         "action.google_sheets.read_rows",
         "action.google_drive.upload_file",
         "action.google_drive.create_folder",
+        "action.notion.add_database_row",
+        "action.notion.create_page",
+        "trigger.schedule",
+        "loop",
+        "ai_agent",
     }
 
 
@@ -146,9 +151,9 @@ def test_condition_number_rule_needs_a_number():
 
 def test_schedule_fields_follow_frequency():
     schedule = NODE_TYPES_BY_ID["trigger.schedule"]
-    assert validate_config(schedule, {"frequency": "every_minutes", "every_minutes": 5}) == {
-        "every_minutes": "Enter 15 or more."
-    }
+    # D-18: only the three presets. "Every few minutes" and custom patterns are gone.
+    assert [o.value for o in next(f for f in schedule.fields if f.key == "frequency").options] == ["hourly", "daily", "weekly"]
+    assert validate_config(schedule, {"frequency": "every_minutes"}) == {"frequency": "Choose one of the options."}
     assert validate_config(schedule, {"frequency": "weekly", "days": [], "at_time": "25:00"}) == {
         "days": "This is required.",
         "at_time": "Enter a time like 09:30.",
