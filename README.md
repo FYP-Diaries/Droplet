@@ -59,8 +59,10 @@ backend/app/
     node_config.py      form rules, shared by the form and the validator
     error_catalogue.py  the 10 plain error categories and their fixes
     connectors/         one file per app (Slack, Google, Notion) behind run_action()
-    engine/             graph, validation, chips, If / Else, runner, run queue
+    engine/             graph, validation, chips, If / Else, For each, AI Agent, runner, run queue,
+                        schedules, app_triggers (starts from new emails, rows and events)
   templates/            starter workflows (JSON)
+  kb/                   help pages: the Help page and the assistant read these
 backend/tests/          pytest suite
 
 frontend/src/

@@ -434,8 +434,8 @@ export const useWorkflowStore = create((set, get) => ({
     }
   },
 
-  // Activate / Deactivate (DFR-012/013): only for workflows that start on a
-  // schedule. The backend checks the workflow and the 3-schedule limit.
+  // Activate / Deactivate (DFR-012/013): only for workflows that start by
+  // themselves. The backend checks the workflow and the 3-schedule limit.
   async toggleActive() {
     const wf = get().workflow
     if (!wf) return

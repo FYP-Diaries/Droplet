@@ -18,8 +18,12 @@ How a run moves:
   * A For each item step runs the steps on its Each exit once per item
     (loops.py), then makes its Done wires live. A repeated step's result
     shows how many times it ran.
+  * An app or AI step whose form says "Try again if this step fails" is
+    tried again (1 to 3 times, waiting 5 s, 30 s or 1 min) when the error is
+    one the error catalogue marks as worth retrying (a network blip, the app
+    asking to slow down). A wait that would pass the time limit isn't taken.
   * A run that goes past the time limit (3 minutes) stops as timed_out.
-Limits come from core/config.py. Retries come next.
+Limits come from core/config.py.
 """
 
 import json
@@ -35,6 +39,7 @@ from app.services.engine.chips import Outputs, resolve_config
 from app.services.engine.conditions import ConditionError, evaluate
 from app.services.engine.graph import Graph
 from app.services.engine.loops import LoopError, body_of, items_from, without_back_wires
+from app.services.error_catalogue import CATALOGUE
 from app.services.node_catalogue import get_definition
 
 TRIGGERS_THAT_RUN = {"manual", "schedule"}
@@ -45,6 +50,23 @@ META_KEYS = {
     "retry_wait",
     "on_failure",
 }
+RETRY_WAITS = {"5s": 5, "30s": 30, "1m": 60}
+RETRY_KINDS = {"action", "ai_agent"}
+
+
+def retry_plan(config: dict[str, Any]) -> tuple[int, float]:
+    """(extra tries, seconds to wait between them) from a step's form."""
+    if not config.get("retry_enabled"):
+        return 0, 0
+    try:
+        times = max(1, min(3, int(config.get("retry_times") or 1)))
+    except (TypeError, ValueError):
+        times = 1
+    return times, RETRY_WAITS.get(config.get("retry_wait") or "5s", 5)
+
+
+def worth_retrying(category: str | None) -> bool:
+    return bool(CATALOGUE.get(category or "", {}).get("retry"))
 
 
 def _trim(value: Any) -> Any:
@@ -67,6 +89,7 @@ def execute(
     trigger_data: dict[str, Any] | None = None,
     clock: Callable[[], float] = time.time,
     time_limit: float | None = None,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
     """Run a graph snapshot. ai_allowance is how many AI Agent calls are still
     allowed today (None: no limit, for tests). trigger_data is merged into the
@@ -112,17 +135,25 @@ def execute(
         """Runs one step. Returns (input, output, live exits)."""
         nonlocal ai_calls
         if node.get("node_type") == "trigger":
-            if (node.get("action_name") or "manual") not in TRIGGERS_THAT_RUN:
+            if node.get("provider"):  # an app's start: its new item is in trigger_data
+                if not trigger_data:
+                    raise ActionFailed(
+                        "invalid_input",
+                        "This start needs something new from the app to run on.",
+                    )
+            elif (node.get("action_name") or "manual") not in TRIGGERS_THAT_RUN:
                 raise ActionFailed("unknown", "This kind of trigger can't run yet.")
             return {}, {"started_at": _iso(started), **(trigger_data or {})}, {"main"}
         if node.get("node_type") == "ai_agent":
             resolved = resolve_config(config, outputs)
             if ai_allowance is not None and ai_calls >= ai_allowance:
-                raise ActionFailed(
+                used_up = ActionFailed(
                     "rate_limit",
                     f"You've used all {settings.DAILY_RUN_LIMIT} runs and AI calls for today. "
                     "They reset at midnight.",
                 )
+                used_up.final = True  # trying again today won't help
+                raise used_up
             ai_calls += 1
             params = {k: v for k, v in resolved.items() if k not in META_KEYS}
             return (
@@ -193,7 +224,7 @@ def execute(
             if node.get("node_type") == "loop":
                 run_loop(nid, config, began)
                 return
-            resolved, out, handles = do_step(nid, node, config, label)
+            resolved, out, handles, tries = with_retries(nid, node, config, label)
         except (ActionFailed, ConditionError, LoopError) as exc:
             category = (
                 exc.category if isinstance(exc, ActionFailed) else "invalid_input"
@@ -204,6 +235,7 @@ def execute(
             record(
                 nid, "failed", began, input=resolved, category=category, message=message
             )
+            results[nid]["attempts"] = getattr(exc, "tries", 1)
             if config.get("on_failure") == "skip":
                 outputs[nid] = {}
                 go_live(nid, {"main"})
@@ -227,7 +259,35 @@ def execute(
             return
         outputs[nid] = out
         record(nid, "success", began, input=resolved, output=out)
+        results[nid]["attempts"] = tries
+        if tries > 1:
+            results[nid]["message"] = f"Worked on try {tries}."
         go_live(nid, handles)
+
+    def with_retries(nid, node, config, label):
+        """do_step, tried again when the form asks for it and the error allows it."""
+        extra, wait = (
+            retry_plan(config) if node.get("node_type") in RETRY_KINDS else (0, 0)
+        )
+        tries = 0
+        while True:
+            tries += 1
+            try:
+                return (*do_step(nid, node, config, label), tries)
+            except ActionFailed as exc:
+                out_of_time = clock() + wait - started > time_limit
+                final = getattr(exc, "final", False)
+                if (
+                    tries > extra
+                    or final
+                    or not worth_retrying(exc.category)
+                    or out_of_time
+                ):
+                    exc.tries = tries
+                    if tries > 1:
+                        exc.message = f"{exc.message} (tried {tries} times)"
+                    raise
+                sleep(wait)
 
     def run_loop(nid, config, began) -> None:
         items = items_from(config.get("items"), outputs)
