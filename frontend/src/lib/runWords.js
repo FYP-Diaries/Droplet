@@ -11,7 +11,7 @@ const RUN_STATE = {
 }
 export const stateWords = (status) => RUN_STATE[status] ?? status
 
-const TRIGGER = { manual: 'Run by hand', schedule: 'On a schedule', app_event: 'App event', webhook: 'App event', poll: 'App event' }
+const TRIGGER = { manual: 'Run by hand', schedule: 'On a schedule', app: 'App event', app_event: 'App event', webhook: 'App event', poll: 'App event' }
 export const triggerWords = (type) => TRIGGER[type] ?? 'Run by hand'
 
 export function whenWords(iso) {

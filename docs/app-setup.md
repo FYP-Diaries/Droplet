@@ -10,13 +10,13 @@ Sheets, Docs and Classroom.
 
 | Sign-in | Needed for | When |
 |---|---|---|
-| Google | Drive, Sheets (now); Gmail, Docs, Calendar, Classroom (22 to 23 Dec) | now |
+| Google | Drive, Sheets, and the Gmail and Calendar starts (now); Docs, Classroom and the other Gmail and Calendar steps (next) | now |
 | Slack | Slack steps | now (needs the live backend, see below) |
 | Notion | Notion steps | now |
-| Microsoft | Teams | 25 Dec |
-| Discord | Discord | 25 Dec |
-| GitHub | GitHub | 25 Dec |
-| Trello | Trello | 25 Dec |
+| Microsoft | Teams | now |
+| Discord | Discord | now |
+| GitHub | GitHub | with its steps |
+| Trello | Trello | with its steps |
 
 ## The callback address
 
@@ -69,6 +69,8 @@ Things to expect while the app is in Testing:
   for a student project; publishing for verification takes weeks and isn't needed.
 - A test user's sign-in stops working after 7 days. They reconnect on the Apps page.
 - Only accounts on the test-user list can connect.
+- Gmail and Calendar ask for new permissions. Anyone who connected Google before they were
+  switched on has to press **Connect** once more and tick every box.
 
 ## Slack
 
@@ -110,7 +112,7 @@ posting there. The channel list says "(Droplet not invited)" until they do.
 When users connect, Notion asks which pages Droplet may use. Only those pages,
 and the databases inside them, appear in Droplet's lists. To add more, reconnect.
 
-## Microsoft (Teams), for 25 Dec
+## Microsoft (Teams)
 
 Teams can't post to a channel from a personal Microsoft account. Test with a
 university (work or school) account.
@@ -130,7 +132,7 @@ university (work or school) account.
 If the university blocks students from approving apps, Microsoft shows "Need admin
 approval". Then use a Microsoft 365 developer tenant instead.
 
-## Discord, for 25 Dec
+## Discord
 
 1. Go to https://discord.com/developers/applications → **New Application** (Droplet).
 2. **OAuth2 → Redirects → Add Redirect**: `http://localhost:8000/api/connections/discord/callback`. Save.
@@ -139,7 +141,7 @@ approval". Then use a Microsoft 365 developer tenant instead.
 
 When users connect, Discord asks which server and channel Droplet may post in.
 
-## GitHub, for 25 Dec
+## GitHub
 
 GitHub OAuth apps take one callback address, so make one app for laptops and one
 for the live site.
@@ -150,7 +152,7 @@ for the live site.
 3. **Generate a new client secret**, then put both in `backend/.env`:
    `GITHUB_CLIENT_ID=...` and `GITHUB_CLIENT_SECRET=...`
 
-## Trello, for 25 Dec
+## Trello
 
 1. Go to https://trello.com/power-ups/admin → **New** (Droplet), then **Generate a new API key**.
 2. Add the front-end address to **Allowed origins**.

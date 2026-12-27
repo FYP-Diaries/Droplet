@@ -4,7 +4,6 @@ import json
 
 import httpx
 import pytest
-
 from app.services.connectors import (
     ConnectorError,
     connector_ready,
@@ -15,6 +14,7 @@ from app.services.connectors import (
 from app.services.connectors.registry import apps, get_app, is_live
 from app.services.error_catalogue import CATEGORIES, ERROR_CATEGORIES_EXPECTED, explain
 from app.services.node_catalogue import ALL_NODE_TYPES, NODE_TYPES_BY_ID
+
 from tests.fake_apps import OTHER_USER, USER, install
 
 
@@ -40,7 +40,7 @@ def ok(**body):
 
 def test_every_app_folder_loads_and_matches_its_manifest():
     found = apps()
-    assert {"slack", "notion", "google_drive", "google_sheets", "gmail", "google_calendar"} <= set(found)
+    assert {"slack", "notion", "google_drive", "google_sheets", "gmail", "google_calendar", "discord", "microsoft_teams"} <= set(found)
     for app_id, manifest in found.items():
         assert manifest.id == app_id
         assert manifest.sign_in.provider in signin.PROVIDERS or manifest.sign_in.provider == "none"
@@ -63,9 +63,18 @@ def test_every_dropdown_points_at_a_picker_its_app_declares():
                 assert picker in {p.name for p in get_app(app_id).pickers}, f.options_source
 
 
+def test_every_live_app_has_a_help_page():
+    from pathlib import Path
+
+    pages = Path(__file__).resolve().parents[1] / "app" / "kb" / "apps"
+    assert [m.id for m in apps().values() if is_live(m) and not (pages / f"{m.id}.md").exists()] == []
+
+
 def test_only_apps_with_a_step_switched_on_are_live():
     assert is_live(get_app("slack"))
-    assert not is_live(get_app("gmail"))  # its code lands on 22 Dec
+    slack = get_app("slack")
+    switched_off = [a.model_copy(update={"available": False}) for a in slack.actions]
+    assert not is_live(slack.model_copy(update={"actions": switched_off}))
 
 
 def test_a_folder_missing_a_function_fails_at_start_up():

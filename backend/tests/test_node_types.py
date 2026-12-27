@@ -1,11 +1,10 @@
 """Tests for the node-type catalogue, the form checks and the API."""
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
 from app.api import node_types as node_types_api
 from app.services.node_catalogue import ALL_NODE_TYPES, NODE_TYPES_BY_ID, get_definition
 from app.services.node_config import is_configured, validate_config
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 SLACK = NODE_TYPES_BY_ID["action.slack.send_channel_message"]
 CONDITION = NODE_TYPES_BY_ID["condition"]
@@ -38,6 +37,11 @@ def test_demo_nodes_are_available():
         "action.google_drive.create_folder",
         "action.notion.add_database_row",
         "action.notion.create_page",
+        "action.discord.send_message",
+        "action.microsoft_teams.send_channel_message",
+        "trigger.gmail.new_email",
+        "trigger.google_sheets.new_row",
+        "trigger.google_calendar.event_starts_soon",
         "trigger.schedule",
         "loop",
         "ai_agent",

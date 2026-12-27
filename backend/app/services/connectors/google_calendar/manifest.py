@@ -1,4 +1,4 @@
-"""Google Calendar: what Droplet can do there, as data. The steps are switched on when their code lands (23 Dec)."""
+"""Google Calendar: what Droplet can do there, as data. A step is switched on when its code lands."""
 
 from app.models.node_types import FieldDef, OutputDef
 from app.services.connectors.manifest import (
@@ -51,11 +51,12 @@ MANIFEST = AppManifest(
             description="Starts a set time before an event on your calendar.",
             kind="poll",
             poll_minutes=5,
-            fields=[_CALENDAR, FieldDef(key="minutes_before", label="Minutes before it starts", kind="number", required=True, min=1, default=15)],
+            fields=[_CALENDAR, FieldDef(key="minutes_before", label="Minutes before it starts", kind="number", required=True, min=5, max=1440, default=15)],
             outputs=[
                 OutputDef(key="title", label="Event title", type="text"),
                 OutputDef(key="starts_at", label="Start time", type="date_time"),
             ],
+            available=True,
         ),
     ],
     pickers=[Picker(name="calendars", label="Calendars")],

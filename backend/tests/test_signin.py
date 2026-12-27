@@ -5,13 +5,13 @@ import time
 from urllib.parse import parse_qs, urlparse
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.core.config import settings
 from app.core.crypto import decrypt_token
 from app.core.security import CurrentUser, get_current_user
 from app.main import app
 from app.services.connectors import ConnectorError, connections, run_action, signin
+from fastapi.testclient import TestClient
+
 from tests.fake_apps import OTHER_USER, USER, install
 
 
@@ -62,7 +62,7 @@ def test_google_link_asks_for_every_live_google_apps_permissions_once(world):
     scopes = params["scope"].split()
     assert "https://www.googleapis.com/auth/spreadsheets" in scopes
     assert scopes.count("https://www.googleapis.com/auth/drive") == 1
-    assert not any("gmail" in s for s in scopes)  # Gmail asks only once its steps are switched on
+    assert "https://www.googleapis.com/auth/gmail.readonly" in scopes  # the new email start is on
     assert params["access_type"] == "offline" and params["code_challenge_method"] == "S256"
 
 
@@ -184,12 +184,12 @@ def test_notion_sends_json_with_basic_auth(world):
 def test_discord_keeps_the_webhook_address(world):
     world.web.routes[("POST", "discord.com/api/oauth2/token")] = (
         200,
-        {"access_token": "d-1", "webhook": {"id": "h1", "name": "alerts", "url": "https://discord.com/api/webhooks/h1/tok"}},
+        {"access_token": "d-1", "webhook": {"id": "h1", "name": "Droplet", "channel_id": "99887766", "url": "https://discord.com/api/webhooks/h1/tok"}},
     )
     signin.finish("discord", "c", {"u": USER})
     row = world.store.rows[0]
     assert decrypt_token(row["encrypted_access_token"]) == "https://discord.com/api/webhooks/h1/tok"
-    assert row["account_label"] == "#alerts"
+    assert row["account_label"] == "Discord channel ending 7766"
 
 
 # ---------------------------------------------------------------- refresh
@@ -238,7 +238,7 @@ def test_apps_route_lists_every_app_with_the_users_status(api, world):
     assert apps["google_sheets"]["ready"] and apps["google_drive"]["ready"]
     assert not apps["slack"]["ready"]
     assert apps["slack"]["sign_in_ready"] is True and apps["slack"]["live"] is True
-    assert apps["gmail"]["live"] is False
+    assert apps["gmail"]["live"] is True and apps["gmail"]["steps"] == ["New email in Gmail"]
     assert apps["google_sheets"]["logo"].startswith("M")
     assert apps["slack"]["provider"] == "slack"  # the existing front end reads this
 

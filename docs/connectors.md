@@ -15,8 +15,10 @@ connectors/
   google_sheets/
   google_drive/
   notion/
-  gmail/           steps switched on 22 Dec
-  google_calendar/ steps switched on 23 Dec
+  gmail/           new email start on; sending comes next
+  google_calendar/ event start on; creating and listing come next
+  discord/
+  microsoft_teams/
 ```
 
 To add an app: add a folder with `__init__.py`, `manifest.py` and `actions.py`.

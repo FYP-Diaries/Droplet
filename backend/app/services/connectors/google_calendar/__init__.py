@@ -1,1 +1,1 @@
-"""Google Calendar: create and list events. Built on 23 Dec."""
+"""Google Calendar: start before an event. Creating and listing events come with their own code."""

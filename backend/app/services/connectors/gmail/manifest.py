@@ -1,4 +1,4 @@
-"""Gmail: what Droplet can do there, as data. The steps are switched on when their code lands (22 Dec)."""
+"""Gmail: what Droplet can do there, as data. A step is switched on when its code lands."""
 
 from app.models.node_types import FieldDef, OutputDef
 from app.services.connectors.manifest import (
@@ -45,6 +45,7 @@ MANIFEST = AppManifest(
                 OutputDef(key="subject", label="Subject", type="text"),
                 OutputDef(key="body", label="Email text", type="text"),
             ],
+            available=True,
         ),
     ],
     help_url="https://support.google.com/mail",

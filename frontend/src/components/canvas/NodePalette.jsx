@@ -9,7 +9,7 @@ import AppIcon from '@/components/common/AppIcon'
 import { useWorkflowStore } from '@/store/workflowStore'
 import { DRAG_TYPE } from '@/components/canvas/Canvas'
 
-const GROUP_ORDER = ['Start', 'Slack', 'Notion', 'Gmail', 'Google Calendar', 'Google Drive', 'Google Sheets', 'Logic', 'AI']
+const GROUP_ORDER = ['Start', 'Slack', 'Discord', 'Microsoft Teams', 'Notion', 'Gmail', 'Google Calendar', 'Google Drive', 'Google Sheets', 'Logic', 'AI']
 const rank = (g) => (GROUP_ORDER.includes(g) ? GROUP_ORDER.indexOf(g) : 99)
 
 // [["Slack", [step, step]], ["Logic", [step]]], in the order above.

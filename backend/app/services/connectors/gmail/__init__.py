@@ -1,1 +1,1 @@
-"""Gmail: send email and start on new email. Built on 22 Dec."""
+"""Gmail: start on new email. Sending email comes with its own code."""

@@ -1,7 +1,13 @@
 """Google Sheets: what Droplet can do there, as data."""
 
 from app.models.node_types import FieldDef, OutputDef
-from app.services.connectors.manifest import ActionSpec, AppManifest, Picker, SignIn
+from app.services.connectors.manifest import (
+    ActionSpec,
+    AppManifest,
+    Picker,
+    SignIn,
+    TriggerSpec,
+)
 
 MAX_READ_ROWS = 200
 
@@ -70,6 +76,22 @@ MANIFEST = AppManifest(
                 OutputDef(key="last_row", label="Last row", type="text"),
                 OutputDef(key="rows", label="Rows", type="list"),
             ],
+        ),
+    ],
+    triggers=[
+        TriggerSpec(
+            name="new_row",
+            label="New row in Google Sheets",
+            description="Starts when a row is added at the end of a sheet. Droplet checks every few minutes.",
+            kind="poll",
+            poll_minutes=5,
+            fields=[_SPREADSHEET, _SHEET],
+            outputs=[
+                OutputDef(key="row_text", label="Row as text", type="text"),
+                OutputDef(key="row_number", label="Row number", type="number"),
+                OutputDef(key="row", label="Row values", type="list"),
+            ],
+            available=True,
         ),
     ],
     pickers=[Picker(name="spreadsheets", label="Spreadsheets")],

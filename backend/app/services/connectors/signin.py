@@ -319,7 +319,10 @@ def _account(provider_id: str, tokens: dict[str, Any]) -> dict[str, Any]:
         return {"id": tokens.get("workspace_id") or tokens.get("bot_id"), "label": tokens.get("workspace_name")}
     if provider_id == "discord":
         hook = tokens.get("webhook") or {}
-        return {"id": hook.get("id"), "label": f"#{hook.get('name') or 'channel'}", "token": hook.get("url")}
+        # Discord sends the channel's id but not its name, so its last digits tell two channels apart.
+        channel = str(hook.get("channel_id") or "")
+        label = f"Discord channel ending {channel[-4:]}" if channel else "Discord channel"
+        return {"id": hook.get("id"), "label": label, "token": hook.get("url")}
     urls = {
         "google": "https://openidconnect.googleapis.com/v1/userinfo",
         "microsoft": "https://graph.microsoft.com/v1.0/me",

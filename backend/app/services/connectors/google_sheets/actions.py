@@ -83,3 +83,27 @@ def read_rows(config: dict[str, Any], conn: Connection) -> dict[str, Any]:
 def list_spreadsheets(conn: Connection) -> list[dict[str, str]]:
     files = list_drive_files(conn, SPREADSHEET, APP)
     return [{"value": f["id"], "label": f.get("name") or "Untitled spreadsheet"} for f in files]
+
+
+def check_new_row(config: dict[str, Any], conn: Connection, since: dict[str, Any]) -> dict[str, Any]:
+    """Rows added below the last one since the last check.
+
+    Droplet remembers how many rows the sheet had. Editing a row doesn't count,
+    and deleting rows only lowers the number it counts from.
+    """
+    spreadsheet_id = text(config.get("spreadsheet")).strip()
+    if not spreadsheet_id:
+        raise ConnectorError("invalid_input", "No spreadsheet was chosen.")
+    target = _sheet_range(spreadsheet_id, text(config.get("sheet")), conn)
+    res = call_google(
+        "GET", f"{SHEETS_API}/{spreadsheet_id}/values/{urllib.parse.quote(target)}", APP, conn, params={"majorDimension": "ROWS"}
+    )
+    rows: list[list[str]] = [[text(v) for v in row] for row in res.get("values", [])]
+    if not since:
+        return {"items": [], "since": {"rows": len(rows)}}
+    items = [
+        {"row_text": ", ".join(row), "row": row, "row_number": number}
+        for number, row in enumerate(rows, start=1)
+        if number > int(since["rows"]) and any(v.strip() for v in row)
+    ]
+    return {"items": items, "since": {"rows": len(rows)}}
