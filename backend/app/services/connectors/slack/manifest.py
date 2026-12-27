@@ -27,7 +27,7 @@ MANIFEST = AppManifest(
     color="#4A154B",
     logo="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z",
     # Bot scopes. Droplet posts as its own bot user, which must be in the channel.
-    sign_in=SignIn(provider="slack", scopes=["chat:write", "channels:read", "users:read"]),
+    sign_in=SignIn(provider="slack", scopes=["chat:write", "channels:read", "users:read", "channels:history"]),
     actions=[
         ActionSpec(
             name="send_channel_message",
@@ -67,11 +67,14 @@ MANIFEST = AppManifest(
             description="Starts when someone posts in the channel you pick.",
             kind="event",
             fields=[FieldDef(key="channel", label="Channel", kind="remote_select", required=True, options_source="slack.channels")],
+            # Started by Slack calling Droplet: POST /api/events/slack (Ifra's engine).
             outputs=[
                 OutputDef(key="text", label="Message text", type="text"),
-                OutputDef(key="author", label="Who posted it", type="text"),
-                OutputDef(key="posted_at", label="When it was posted", type="date_time"),
+                OutputDef(key="user", label="Who posted it", type="text"),
+                OutputDef(key="channel", label="Channel", type="text"),
+                OutputDef(key="ts", label="Message ID", type="text"),
             ],
+            available=True,
         ),
     ],
     pickers=[Picker(name="channels", label="Channels"), Picker(name="users", label="People")],

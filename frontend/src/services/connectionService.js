@@ -12,3 +12,7 @@ export async function connect(signIn, returnTo = '/apps') {
   const { url } = await api(`/api/connections/${encodeURIComponent(signIn)}/start`, { method: 'POST', body: { return_to: returnTo } })
   window.location.assign(url)
 }
+
+// Trello sends its sign-in back to the browser (/apps/trello#token=...), not to
+// the backend, so the page posts it on. Returns the saved account and return_to.
+export const finishTrello = (state, token) => api('/api/connections/trello/token', { method: 'POST', body: { state, token } })

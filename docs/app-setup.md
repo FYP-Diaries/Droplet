@@ -10,13 +10,13 @@ Sheets, Docs and Classroom.
 
 | Sign-in | Needed for | When |
 |---|---|---|
-| Google | Drive, Sheets, and the Gmail and Calendar starts (now); Docs, Classroom and the other Gmail and Calendar steps (next) | now |
+| Google | Gmail, Calendar, Drive, Sheets, Docs, Classroom | now |
 | Slack | Slack steps | now (needs the live backend, see below) |
 | Notion | Notion steps | now |
 | Microsoft | Teams | now |
 | Discord | Discord | now |
-| GitHub | GitHub | with its steps |
-| Trello | Trello | with its steps |
+| GitHub | GitHub | now |
+| Trello | Trello | now |
 
 ## The callback address
 
@@ -80,7 +80,7 @@ backend (or a tunnel such as ngrok), not plain `http://localhost`.
 1. Go to https://api.slack.com/apps. Open the Droplet app, or **Create New App → From scratch**.
 2. **OAuth & Permissions → Redirect URLs → Add New Redirect URL**:
    `https://<your-backend-host>/api/connections/slack/callback`. Save.
-3. Under **Bot Token Scopes**, make sure these are there: `chat:write`, `channels:read`, `users:read`.
+3. Under **Bot Token Scopes**, make sure these are there: `chat:write`, `channels:read`, `users:read`, `channels:history`.
 4. **Manage Distribution**: tick the checklist and **Activate Public Distribution**
    so people outside your own workspace can connect.
 5. **Basic Information → App Credentials**: copy the Client ID and Client Secret into
@@ -91,8 +91,16 @@ backend (or a tunnel such as ngrok), not plain `http://localhost`.
    ```
    You can delete `SLACK_BOT_TOKEN`.
 
+6. For the **New Slack message in a channel** start:
+   - **Basic Information → App Credentials**: copy the **Signing Secret** into `backend/.env` as
+     `SLACK_SIGNING_SECRET=...`.
+   - **Event Subscriptions**: switch it on. Request URL: `https://<your-backend-host>/api/events/slack`.
+     Slack checks the address straight away, so the backend must be running there.
+   - Under **Subscribe to bot events**, add `message.channels`. Save, then reinstall the app if Slack asks.
+
 After connecting, users invite the bot to a channel (`/invite @Droplet`) before
-posting there. The channel list says "(Droplet not invited)" until they do.
+posting there or starting on its messages. The channel list says "(Droplet not invited)" until they do.
+Anyone who connected Slack before `channels:history` was added must connect it again.
 
 ## Notion
 
@@ -154,9 +162,17 @@ for the live site.
 
 ## Trello
 
-1. Go to https://trello.com/power-ups/admin → **New** (Droplet), then **Generate a new API key**.
-2. Add the front-end address to **Allowed origins**.
-3. In `backend/.env`: `TRELLO_API_KEY=...`
+Trello signs in through its own authorise page, which needs only an API key (no secret).
+Trello sends the user back to the front end, at `/apps/trello`, which finishes the connection.
+
+1. Go to https://trello.com/power-ups/admin → **New**. Name: Droplet. Pick your workspace.
+2. Open the Power-Up → **API key → Generate a new API key**.
+3. Under **Allowed origins**, add the front-end address, for example `http://localhost:5173`
+   and later the Vercel address.
+4. In `backend/.env`: `TRELLO_API_KEY=...` (leave the secret out; Droplet doesn't need it).
+
+When users connect, Trello shows "Allow Droplet to read and write your boards". Droplet keeps
+the token until the user disconnects or revokes it in Trello's settings.
 
 ## Checking it works
 

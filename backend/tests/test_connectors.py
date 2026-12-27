@@ -4,6 +4,7 @@ import json
 
 import httpx
 import pytest
+
 from app.services.connectors import (
     ConnectorError,
     connector_ready,
@@ -14,7 +15,6 @@ from app.services.connectors import (
 from app.services.connectors.registry import apps, get_app, is_live
 from app.services.error_catalogue import CATEGORIES, ERROR_CATEGORIES_EXPECTED, explain
 from app.services.node_catalogue import ALL_NODE_TYPES, NODE_TYPES_BY_ID
-
 from tests.fake_apps import OTHER_USER, USER, install
 
 
@@ -40,7 +40,7 @@ def ok(**body):
 
 def test_every_app_folder_loads_and_matches_its_manifest():
     found = apps()
-    assert {"slack", "notion", "google_drive", "google_sheets", "gmail", "google_calendar", "discord", "microsoft_teams"} <= set(found)
+    assert {"slack", "notion", "google_drive", "google_sheets", "gmail", "google_calendar", "discord", "microsoft_teams", "google_docs", "google_classroom", "trello", "github"} <= set(found)
     for app_id, manifest in found.items():
         assert manifest.id == app_id
         assert manifest.sign_in.provider in signin.PROVIDERS or manifest.sign_in.provider == "none"
@@ -73,8 +73,9 @@ def test_every_live_app_has_a_help_page():
 def test_only_apps_with_a_step_switched_on_are_live():
     assert is_live(get_app("slack"))
     slack = get_app("slack")
-    switched_off = [a.model_copy(update={"available": False}) for a in slack.actions]
-    assert not is_live(slack.model_copy(update={"actions": switched_off}))
+    actions_off = [a.model_copy(update={"available": False}) for a in slack.actions]
+    triggers_off = [t.model_copy(update={"available": False}) for t in slack.triggers]
+    assert not is_live(slack.model_copy(update={"actions": actions_off, "triggers": triggers_off}))
 
 
 def test_a_folder_missing_a_function_fails_at_start_up():
@@ -147,7 +148,7 @@ def test_an_expired_account_is_not_ready(apps_world):
 def test_a_step_that_is_not_switched_on_is_refused(apps_world):
     apps_world.connect("google")
     with pytest.raises(ConnectorError) as err:
-        run_action("gmail", "send_email", {"to": "a@b.c"}, None, user_id=USER)
+        run_action("google_drive", "share_file", {"email": "a@b.c"}, None, user_id=USER)
     assert err.value.category == "unknown"
     assert apps_world.web == []
 

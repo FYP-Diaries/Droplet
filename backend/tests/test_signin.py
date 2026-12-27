@@ -5,13 +5,13 @@ import time
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.core.config import settings
 from app.core.crypto import decrypt_token
 from app.core.security import CurrentUser, get_current_user
 from app.main import app
 from app.services.connectors import ConnectorError, connections, run_action, signin
-from fastapi.testclient import TestClient
-
 from tests.fake_apps import OTHER_USER, USER, install
 
 
@@ -68,7 +68,7 @@ def test_google_link_asks_for_every_live_google_apps_permissions_once(world):
 
 def test_slack_link_uses_commas_and_bot_scopes(world):
     params = _params(signin.start("slack", USER))
-    assert params["scope"] == "chat:write,channels:read,users:read"
+    assert params["scope"] == "chat:write,channels:read,users:read,channels:history"
 
 
 def test_an_app_without_a_client_id_says_so(world, monkeypatch):
@@ -238,7 +238,7 @@ def test_apps_route_lists_every_app_with_the_users_status(api, world):
     assert apps["google_sheets"]["ready"] and apps["google_drive"]["ready"]
     assert not apps["slack"]["ready"]
     assert apps["slack"]["sign_in_ready"] is True and apps["slack"]["live"] is True
-    assert apps["gmail"]["live"] is True and apps["gmail"]["steps"] == ["New email in Gmail"]
+    assert apps["gmail"]["live"] is True and apps["gmail"]["steps"] == ["Send an email", "New email in Gmail"]
     assert apps["google_sheets"]["logo"].startswith("M")
     assert apps["slack"]["provider"] == "slack"  # the existing front end reads this
 

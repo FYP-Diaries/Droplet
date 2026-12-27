@@ -5,17 +5,37 @@ import html
 import re
 import time
 from email.header import decode_header, make_header
+from email.message import EmailMessage
 from typing import Any
 from urllib.parse import quote
 
 from app.services.connectors._google import call_google
-from app.services.connectors.base import Connection, ConnectorError
+from app.services.connectors.base import Connection, ConnectorError, emails, text
 
 GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 APP = "Gmail"
 MAX_NEW = 25  # more than a day's runs
 MAX_BODY = 20_000  # characters of an email passed to later steps
 OVERLAP_SECONDS = 600  # Gmail can list an email a little late, so look back this far
+def send_email(config: dict[str, Any], conn: Connection) -> dict[str, Any]:
+    """Sends a plain-text email from the user's own Gmail."""
+    to = emails(config.get("to"), "To", required=True)
+    cc = emails(config.get("cc"), "Cc", required=False)
+    subject = " ".join(text(config.get("subject")).split())  # one line: no header tricks
+    body = text(config.get("body"))
+    if not subject:
+        raise ConnectorError("invalid_input", "The subject is empty.")
+    if not body.strip():
+        raise ConnectorError("invalid_input", "The email text is empty.")
+    message = EmailMessage()
+    message["To"] = ", ".join(to)
+    if cc:
+        message["Cc"] = ", ".join(cc)
+    message["Subject"] = subject
+    message.set_content(body)
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
+    sent = call_google("POST", f"{GMAIL_API}/send", APP, conn, json={"raw": raw})
+    return {"message_id": text(sent.get("id")), "thread_id": text(sent.get("threadId")), "to": ", ".join(to)}
 
 
 def check_new_email(config: dict[str, Any], conn: Connection, since: dict[str, Any]) -> dict[str, Any]:

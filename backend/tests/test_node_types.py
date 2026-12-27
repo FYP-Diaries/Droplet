@@ -1,10 +1,11 @@
 """Tests for the node-type catalogue, the form checks and the API."""
 
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
 from app.api import node_types as node_types_api
 from app.services.node_catalogue import ALL_NODE_TYPES, NODE_TYPES_BY_ID, get_definition
 from app.services.node_config import is_configured, validate_config
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
 SLACK = NODE_TYPES_BY_ID["action.slack.send_channel_message"]
 CONDITION = NODE_TYPES_BY_ID["condition"]
@@ -39,9 +40,24 @@ def test_demo_nodes_are_available():
         "action.notion.create_page",
         "action.discord.send_message",
         "action.microsoft_teams.send_channel_message",
+        "action.gmail.send_email",
+        "action.google_calendar.create_event",
+        "action.google_calendar.list_upcoming_events",
+        "action.google_docs.create_document",
+        "action.google_docs.append_text",
+        "action.google_classroom.post_announcement",
+        "action.google_classroom.list_coursework_due_soon",
+        "action.trello.create_card",
+        "action.trello.move_card",
+        "action.github.create_issue",
+        "action.github.comment_on_issue",
         "trigger.gmail.new_email",
         "trigger.google_sheets.new_row",
         "trigger.google_calendar.event_starts_soon",
+        "trigger.google_classroom.new_coursework",
+        "trigger.notion.new_database_page",
+        "trigger.github.new_issue",
+        "trigger.slack.new_channel_message",
         "trigger.schedule",
         "loop",
         "ai_agent",

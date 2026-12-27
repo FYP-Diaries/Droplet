@@ -55,6 +55,8 @@ class SignInSettings(BaseSettings):
     DISCORD_CLIENT_SECRET: str = ""
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
+    # Trello signs in through its authorise page, which needs only the API key.
+    TRELLO_API_KEY: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -88,6 +90,8 @@ class Provider:
 
     @property
     def configured(self) -> bool:
+        if self.id == "trello":
+            return bool(creds.TRELLO_API_KEY)
         return bool(self.client_id and self.client_secret)
 
 
@@ -148,6 +152,15 @@ PROVIDERS: dict[str, Provider] = {
             "https://github.com/login/oauth/access_token",
             refreshes=False,
         ),
+        Provider(
+            "trello",
+            "Trello",
+            # Trello's authorise page hands the token back in the address's #fragment,
+            # so the front end reads it and posts it to /api/connections/trello/token.
+            "https://trello.com/1/authorize",
+            "",
+            refreshes=False,
+        ),
     )
 }
 
@@ -189,6 +202,8 @@ def start(provider_id: str, user_id: str, return_to: str = "/apps") -> str:
         )
     verifier = secrets.token_urlsafe(48) if provider.pkce else None
     state = _seal({"u": user_id, "p": provider_id, "v": verifier, "r": _safe_path(return_to), "t": int(time.time())})
+    if provider_id == "trello":
+        return _trello_link(state)
     params = {
         "client_id": provider.client_id,
         "redirect_uri": redirect_uri(provider_id),
@@ -243,6 +258,54 @@ def finish(provider_id: str, code: str, state: dict[str, Any]) -> dict[str, Any]
     )
 
 
+def _trello_link(state: str) -> str:
+    back = f"{settings.FRONTEND_URL.rstrip('/')}/apps/trello?{urlencode({'state': state})}"
+    params = {
+        "key": creds.TRELLO_API_KEY,
+        "name": "Droplet",
+        "scope": "read,write",
+        "expiration": "never",  # the user can revoke it on Trello, or disconnect in Droplet
+        "response_type": "token",
+        "callback_method": "fragment",
+        "return_url": back,
+    }
+    return f"https://trello.com/1/authorize?{urlencode(params)}"
+
+
+def trello_header(token: str) -> str:
+    """Trello's Authorization header, so neither the key nor the token goes in a URL."""
+    return f'OAuth oauth_consumer_key="{creds.TRELLO_API_KEY}", oauth_token="{token}"'
+
+
+def finish_trello(token: str, state: dict[str, Any]) -> dict[str, Any]:
+    """Checks the token Trello gave the browser, then saves the connection."""
+    token = token.strip()
+    if not token or len(token) > 200 or not token.replace("_", "").replace("-", "").isalnum():
+        raise ConnectorError("auth", "Trello didn't send back a sign-in. Try connecting again.")
+    try:
+        with httpx.Client(timeout=15) as client:
+            res = client.get(
+                "https://api.trello.com/1/members/me",
+                params={"fields": "id,username,fullName"},
+                headers={"Authorization": trello_header(token)},
+            )
+    except httpx.HTTPError as exc:
+        raise ConnectorError("network", "Droplet could not reach Trello to sign in.") from exc
+    if res.status_code != 200:
+        raise ConnectorError("auth", "Trello didn't accept the sign-in. Try connecting again.")
+    me = res.json()
+    return connections.save(
+        user_id=state["u"],
+        provider="trello",
+        access_token=token,
+        refresh_token=None,
+        expires_in=None,
+        account_label=me.get("fullName") or me.get("username"),
+        external_account_id=me.get("id"),
+        scopes=["read", "write"],
+    )
+
+
 # ---- 4. refresh ---------------------------------------------------------------------
 
 
@@ -258,6 +321,9 @@ def refresh(provider_id: str, refresh_token: str) -> dict[str, Any]:
 def revoke(row: dict[str, Any]) -> None:
     """Asks the app to forget Droplet's tokens. Best effort: a failure never blocks a disconnect."""
     provider = PROVIDERS.get(row.get("provider", ""))
+    if provider is not None and provider.id == "trello":
+        _revoke_trello(row)
+        return
     if provider is None or not provider.revoke_url:
         return
     try:
@@ -269,6 +335,16 @@ def revoke(row: dict[str, Any]) -> None:
                 client.post(provider.revoke_url, headers={"Authorization": f"Bearer {token}"})
             else:
                 client.post(provider.revoke_url, data={"token": token})
+    except (TokenCryptoError, httpx.HTTPError):
+        pass
+
+
+def _revoke_trello(row: dict[str, Any]) -> None:
+    try:
+        token = decrypt_token(row.get("encrypted_access_token"))
+        if token:
+            with httpx.Client(timeout=10) as client:
+                client.delete(f"https://api.trello.com/1/tokens/{token}", headers={"Authorization": trello_header(token)})
     except (TokenCryptoError, httpx.HTTPError):
         pass
 

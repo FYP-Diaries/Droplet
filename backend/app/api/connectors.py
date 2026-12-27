@@ -111,6 +111,24 @@ def finish_sign_in(provider: str, code: str | None = None, state: str | None = N
     return RedirectResponse(f"{settings.FRONTEND_URL.rstrip('/')}{return_to}?{urlencode(query)}", status_code=303)
 
 
+class TrelloToken(BaseModel):
+    state: str
+    token: str
+
+
+@router.post("/connections/trello/token")
+def finish_trello(body: TrelloToken, user: CurrentUser = Depends(get_current_user)):
+    """Trello hands its token to the browser (in the address's #fragment); the Apps page posts it here."""
+    try:
+        state = signin.read_state("trello", body.state)
+        if state["u"] != user.user_id:
+            raise ConnectorError("auth", "This sign-in was started by another account. Start again from the Apps page.")
+        saved = signin.finish_trello(body.token, state)
+        return {**saved, "return_to": state.get("r") or "/apps"}
+    except ConnectorError as exc:
+        raise _http_error(exc) from exc
+
+
 @router.delete("/connections/{connection_id}")
 def disconnect(connection_id: str, user: CurrentUser = Depends(get_current_user)):
     row = connections.remove(user.user_id, connection_id)

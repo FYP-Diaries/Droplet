@@ -44,7 +44,9 @@ def _load() -> dict[str, tuple[AppManifest, ModuleType]]:
 
 def _check(manifest: AppManifest, code: ModuleType) -> None:
     missing = [a.name for a in manifest.actions if a.available and not callable(getattr(code, a.name, None))]
-    missing += [f"check_{t.name}" for t in manifest.triggers if t.available and not callable(getattr(code, f"check_{t.name}", None))]
+    # Event triggers are started by the app calling Droplet (Ifra's engine), so only poll triggers need code here.
+    polls = [t for t in manifest.triggers if t.available and t.kind == "poll"]
+    missing += [f"check_{t.name}" for t in polls if not callable(getattr(code, f"check_{t.name}", None))]
     missing += [f"list_{p.name}" for p in manifest.pickers if _picker_used(manifest, p.name) and not callable(getattr(code, f"list_{p.name}", None))]
     if missing:
         raise ManifestError(f"{manifest.id}/actions.py is missing: {', '.join(missing)}")

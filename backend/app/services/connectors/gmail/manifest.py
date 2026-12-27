@@ -1,4 +1,4 @@
-"""Gmail: what Droplet can do there, as data. A step is switched on when its code lands."""
+"""Gmail: what Droplet can do there, as data."""
 
 from app.models.node_types import FieldDef, OutputDef
 from app.services.connectors.manifest import (
@@ -25,12 +25,24 @@ MANIFEST = AppManifest(
             label="Send an email",
             description="Sends an email from your Gmail account.",
             fields=[
-                FieldDef(key="to", label="To", kind="text", required=True, accepts_chips=True, placeholder="name@example.com"),
-                FieldDef(key="subject", label="Subject", kind="text", required=True, accepts_chips=True),
+                FieldDef(
+                    key="to",
+                    label="To",
+                    kind="text",
+                    required=True,
+                    accepts_chips=True,
+                    placeholder="name@example.com",
+                    help="One address, or several separated by commas. Up to 50.",
+                ),
+                FieldDef(key="subject", label="Subject", kind="text", required=True, accepts_chips=True, max=250),
                 FieldDef(key="body", label="Email text", kind="long_text", required=True, accepts_chips=True),
+                FieldDef(key="cc", label="Cc", kind="text", accepts_chips=True, help="Optional. Separate addresses with commas."),
             ],
-            outputs=[OutputDef(key="message_id", label="Email ID", type="text")],
-            available=False,
+            outputs=[
+                OutputDef(key="message_id", label="Email ID", type="text"),
+                OutputDef(key="thread_id", label="Conversation ID", type="text"),
+                OutputDef(key="to", label="Sent to", type="text"),
+            ],
         ),
     ],
     triggers=[

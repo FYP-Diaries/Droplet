@@ -1,4 +1,4 @@
-"""Google Calendar: what Droplet can do there, as data. A step is switched on when its code lands."""
+"""Google Calendar: what Droplet can do there, as data."""
 
 from app.models.node_types import FieldDef, OutputDef
 from app.services.connectors.manifest import (
@@ -28,20 +28,47 @@ MANIFEST = AppManifest(
             description="Adds an event to your calendar.",
             fields=[
                 _CALENDAR,
-                FieldDef(key="title", label="Event title", kind="text", required=True, accepts_chips=True),
-                FieldDef(key="starts_at", label="Starts", kind="date_time", required=True, accepts_chips=True),
-                FieldDef(key="duration_minutes", label="Length in minutes", kind="number", required=True, min=1, default=30),
+                FieldDef(key="title", label="Event title", kind="text", required=True, accepts_chips=True, max=250),
+                FieldDef(
+                    key="starts_at",
+                    label="Starts",
+                    kind="date_time",
+                    required=True,
+                    accepts_chips=True,
+                    help="In the calendar's own time zone.",
+                ),
+                FieldDef(key="duration_minutes", label="Length in minutes", kind="number", required=True, min=5, max=1440, default=30),
+                FieldDef(key="description", label="Details", kind="long_text", accepts_chips=True),
+                FieldDef(key="location", label="Place", kind="text", accepts_chips=True),
+                FieldDef(
+                    key="attendees",
+                    label="Invite (emails)",
+                    kind="text",
+                    accepts_chips=True,
+                    help="Optional. Separate addresses with commas. Google emails them the invitation.",
+                ),
             ],
-            outputs=[OutputDef(key="url", label="Event link", type="text")],
-            available=False,
+            outputs=[
+                OutputDef(key="url", label="Event link", type="text"),
+                OutputDef(key="event_id", label="Event ID", type="text"),
+                OutputDef(key="starts_at", label="Start time", type="date_time"),
+            ],
         ),
         ActionSpec(
             name="list_upcoming_events",
             label="List upcoming events",
             description="Gets your next events, for later steps to use.",
-            fields=[_CALENDAR, FieldDef(key="how_many", label="How many events", kind="number", required=True, min=1, max=50, default=10)],
-            outputs=[OutputDef(key="events", label="Events", type="list")],
-            available=False,
+            fields=[
+                _CALENDAR,
+                FieldDef(key="how_many", label="How many events, at most", kind="number", required=True, min=1, max=50, default=10),
+                FieldDef(key="days_ahead", label="Look this many days ahead", kind="number", required=True, min=1, max=60, default=7),
+            ],
+            outputs=[
+                OutputDef(key="events_text", label="All events as text", type="text"),
+                OutputDef(key="event_count", label="Number of events", type="number"),
+                OutputDef(key="first_event", label="Next event", type="text"),
+                OutputDef(key="events", label="Events", type="list"),
+            ],
         ),
     ],
     triggers=[

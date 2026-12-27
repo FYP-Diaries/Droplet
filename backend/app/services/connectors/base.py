@@ -8,7 +8,9 @@
   status codes turned into plain ConnectorErrors.
 """
 
+import re
 from dataclasses import dataclass, field
+from email.utils import getaddresses
 from typing import Any
 
 import httpx
@@ -36,6 +38,25 @@ class Connection:
     account_label: str | None = None  # "ayesha@example.com", "Acme workspace", "#general in Acme"
     external_account_id: str | None = None
     scopes: list[str] = field(default_factory=list)
+
+
+MAX_RECIPIENTS = 50
+EMAIL = re.compile(r"^[^@\s<>(),;:\"]+@[^@\s<>(),;:\"]+\.[^@\s<>(),;:\"]+$")
+
+
+def emails(value: Any, label: str, *, required: bool) -> list[str]:
+    """Plain addresses from "a@x.com, Name <b@y.com>". Refuses anything that isn't an address."""
+    raw = text(value).replace(";", ",").replace("\n", ",")
+    found = [addr.strip() for _, addr in getaddresses([raw]) if addr.strip()]
+    if required and not found:
+        raise ConnectorError("invalid_input", f"Add at least one address in {label}.")
+    bad = [a for a in found if not EMAIL.match(a)]
+    if bad:
+        raise ConnectorError("invalid_input", f"{bad[0]} in {label} isn't an email address.")
+    if len(found) > MAX_RECIPIENTS:
+        raise ConnectorError("invalid_input", f"{label} has more than {MAX_RECIPIENTS} addresses.")
+    return found
+
 
 
 def text(value: Any) -> str:
@@ -86,6 +107,8 @@ def status_error(status: int, app: str) -> ConnectorError:
         return ConnectorError("auth", f"Your {app} sign-in has expired or was removed. Reconnect {app} on the Connected apps page.")
     if status == 403:
         return ConnectorError("permission", f"Your {app} account isn't allowed to do this.")
+    if status == 410:
+        return ConnectorError("permission", f"That {app} item was removed, or that feature is switched off.")
     if status == 404:
         return ConnectorError("not_found", f"That {app} item no longer exists, or your account can't see it.")
     if status == 429:

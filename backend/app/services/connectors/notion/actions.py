@@ -14,6 +14,7 @@ NOTION_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2026-03-11"
 TEXT_LIMIT = 2000  # Notion's limit for one piece of rich text
 MAX_BLOCKS = 100  # Notion's limit for children in one request
+MAX_NEW = 20
 
 
 def _notion(method: str, path: str, conn: Connection, json: dict | None = None) -> dict[str, Any]:
@@ -99,6 +100,40 @@ def create_page(config: dict[str, Any], conn: Connection) -> dict[str, Any]:
         body["children"] = children
     page = _notion("POST", "/pages", conn, json=body)
     return {"url": page.get("url", "")}
+
+
+def check_new_database_page(config: dict[str, Any], conn: Connection, since: dict[str, Any]) -> dict[str, Any]:
+    """Rows added to the database since the last check, oldest first.
+
+    `since` keeps the ids of the newest rows already seen. The first check only notes them.
+    """
+    source_id = text(config.get("database")).strip()
+    if not source_id:
+        raise ConnectorError("invalid_input", "No database was chosen.")
+    res = _notion(
+        "POST",
+        f"/data_sources/{source_id}/query",
+        conn,
+        json={"sorts": [{"timestamp": "created_time", "direction": "descending"}], "page_size": 50},
+    )
+    pages = [p for p in res.get("results", []) if not p.get("in_trash") and not p.get("archived")]
+    ids = [p["id"] for p in pages]
+    if not since:
+        return {"items": [], "since": {"seen": ids}}
+    seen = set(since.get("seen") or [])
+    fresh = [p for p in reversed(pages) if p["id"] not in seen]  # Notion listed the newest first
+    items = [
+        {
+            "title": _page_title(p) or "Untitled",
+            "url": p.get("url", ""),
+            "created_by": ((p.get("created_by") or {}).get("name")) or "",
+            "created_at": p.get("created_time", ""),
+        }
+        for p in fresh[:MAX_NEW]
+    ]
+    left = {p["id"] for p in fresh[MAX_NEW:]}
+    # Keep every id still in the newest 50, plus the old ones, so a row is never reported twice.
+    return {"items": items, "since": {"seen": [i for i in ids if i not in left] + [i for i in seen if i not in ids][:200]}}
 
 
 def list_databases(conn: Connection) -> list[dict[str, str]]:

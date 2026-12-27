@@ -16,6 +16,7 @@ import RunHistoryPage from '@/pages/RunHistory'
 import SignUpPage from '@/pages/Signup'
 import StyleGuidePage from '@/pages/dev/StyleGuidePage'
 import Home from '@/pages/Home'
+import TrelloReturn from '@/pages/TrelloReturn'
 import Welcome from '@/pages/Welcome'
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
               <Route path="/runs" element={<RunHistoryPage />} />
               <Route path="/runs/:logId" element={<RunDetailsPage />} />
               <Route path="/apps" element={<ConnectedApps />} />
+              <Route path="/apps/trello" element={<TrelloReturn />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

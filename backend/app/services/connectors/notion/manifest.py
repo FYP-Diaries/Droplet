@@ -62,7 +62,10 @@ MANIFEST = AppManifest(
             outputs=[
                 OutputDef(key="title", label="Page title", type="text"),
                 OutputDef(key="url", label="Page link", type="text"),
+                OutputDef(key="created_by", label="Added by", type="text"),
+                OutputDef(key="created_at", label="Added at", type="date_time"),
             ],
+            available=True,
         ),
     ],
     pickers=[Picker(name="databases", label="Databases"), Picker(name="pages", label="Pages")],
