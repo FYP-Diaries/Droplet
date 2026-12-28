@@ -1,0 +1,1 @@
+"""Microsoft Teams: send messages to channels."""

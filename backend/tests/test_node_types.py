@@ -36,6 +36,31 @@ def test_demo_nodes_are_available():
         "action.google_sheets.read_rows",
         "action.google_drive.upload_file",
         "action.google_drive.create_folder",
+        "action.notion.add_database_row",
+        "action.notion.create_page",
+        "action.discord.send_message",
+        "action.microsoft_teams.send_channel_message",
+        "action.gmail.send_email",
+        "action.google_calendar.create_event",
+        "action.google_calendar.list_upcoming_events",
+        "action.google_docs.create_document",
+        "action.google_docs.append_text",
+        "action.google_classroom.post_announcement",
+        "action.google_classroom.list_coursework_due_soon",
+        "action.trello.create_card",
+        "action.trello.move_card",
+        "action.github.create_issue",
+        "action.github.comment_on_issue",
+        "trigger.gmail.new_email",
+        "trigger.google_sheets.new_row",
+        "trigger.google_calendar.event_starts_soon",
+        "trigger.google_classroom.new_coursework",
+        "trigger.notion.new_database_page",
+        "trigger.github.new_issue",
+        "trigger.slack.new_channel_message",
+        "trigger.schedule",
+        "loop",
+        "ai_agent",
     }
 
 
@@ -146,9 +171,9 @@ def test_condition_number_rule_needs_a_number():
 
 def test_schedule_fields_follow_frequency():
     schedule = NODE_TYPES_BY_ID["trigger.schedule"]
-    assert validate_config(schedule, {"frequency": "every_minutes", "every_minutes": 5}) == {
-        "every_minutes": "Enter 15 or more."
-    }
+    # D-18: only the three presets. "Every few minutes" and custom patterns are gone.
+    assert [o.value for o in next(f for f in schedule.fields if f.key == "frequency").options] == ["hourly", "daily", "weekly"]
+    assert validate_config(schedule, {"frequency": "every_minutes"}) == {"frequency": "Choose one of the options."}
     assert validate_config(schedule, {"frequency": "weekly", "days": [], "at_time": "25:00"}) == {
         "days": "This is required.",
         "at_time": "Enter a time like 09:30.",

@@ -1,0 +1,1 @@
+"""Gmail: start on new email. Sending email comes with its own code."""

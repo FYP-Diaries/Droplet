@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import AppShell from '@/components/layout/AppShell'
 import { AuthProvider } from '@/context/AuthContext'
+import ConnectedApps from '@/pages/ConnectedApps'
 import Dashboard from '@/pages/Dashboard'
 import Editor from '@/pages/Editor'
 import EditorFramePreview from '@/pages/dev/EditorFramePreview'
@@ -15,6 +16,7 @@ import RunHistoryPage from '@/pages/RunHistory'
 import SignUpPage from '@/pages/Signup'
 import StyleGuidePage from '@/pages/dev/StyleGuidePage'
 import Home from '@/pages/Home'
+import TrelloReturn from '@/pages/TrelloReturn'
 import Welcome from '@/pages/Welcome'
 
 export default function App() {
@@ -38,6 +40,8 @@ export default function App() {
               <Route path="/workflows/:workflowId" element={<Editor />} />
               <Route path="/runs" element={<RunHistoryPage />} />
               <Route path="/runs/:logId" element={<RunDetailsPage />} />
+              <Route path="/apps" element={<ConnectedApps />} />
+              <Route path="/apps/trello" element={<TrelloReturn />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

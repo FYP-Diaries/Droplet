@@ -1,5 +1,5 @@
 // Developer-only preview of the step settings form, with a sample workflow and
-// no login: /styleguide/form?step=slack (or trigger, condition). Needs the backend
+// no login: /styleguide/form?step=slack (or trigger, condition, drive). Needs the backend
 // running for the catalogue and the checks.
 import { useEffect, useState } from 'react'
 import Canvas from '@/components/canvas/Canvas'
@@ -12,10 +12,12 @@ const SAMPLE_NODES = [
   { id: 'trigger', type: 'trigger', position: { x: 40, y: 120 }, data: { node_type: 'trigger', provider: null, action_name: 'manual', connection_id: null, config: {} } },
   { id: 'condition', type: 'condition', position: { x: 340, y: 120 }, data: { node_type: 'condition', provider: null, action_name: null, connection_id: null, config: { match: 'all' } } },
   { id: 'slack', type: 'action', position: { x: 660, y: 60 }, data: { node_type: 'action', provider: 'slack', action_name: 'send_channel_message', connection_id: null, config: { message: [{ text: 'Run started at ' }, { chip: { node_id: 'trigger', output: 'started_at' } }], on_failure: 'stop' } } },
+  { id: 'drive', type: 'action', position: { x: 660, y: 220 }, data: { node_type: 'action', provider: 'google_drive', action_name: 'upload_file', connection_id: null, config: { folder: 'root' } } },
 ]
 const SAMPLE_EDGES = [
   { id: 'e1', source: 'trigger', target: 'condition', sourceHandle: 'main' },
   { id: 'e2', source: 'condition', target: 'slack', sourceHandle: 'true' },
+  { id: 'e3', source: 'condition', target: 'drive', sourceHandle: 'false' },
 ]
 
 export default function FormDrawerPreview() {

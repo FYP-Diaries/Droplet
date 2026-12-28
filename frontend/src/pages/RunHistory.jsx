@@ -7,6 +7,7 @@
 // of them (UI direction v2, Fayzan item 6).
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import EmptyDrop from '@/components/common/EmptyDrop'
 import { Button, Notice, StatusLabel } from '@/components/ui'
 import { durationWords, stateWords, triggerWords, whenWords } from '@/lib/runWords'
 import { RUN_FINISHED, getErrorCatalogue, listRuns } from '@/services/runService'
@@ -70,10 +71,10 @@ export default function RunHistory() {
       )}
 
       {state.status === 'ready' && state.runs.length === 0 && (
-        <div className="hold space-y-2 bg-card p-8 text-center">
-          <p className="font-heading text-xl">No runs yet</p>
-          <p className="text-sm text-ink-muted">Open a workflow and press Run. Each run shows up here, step by step.</p>
-          <Link to="/workflows" className="inline-block pt-2 text-sm font-semibold text-accent hover:underline">Go to your workflows</Link>
+        <div className="hold bg-card p-4">
+          <EmptyDrop title="Nothing has run yet" text="Open a workflow and press Run. Each run shows up here, step by step.">
+            <Link to="/workflows" className="text-sm font-semibold text-accent hover:underline">Go to your workflows</Link>
+          </EmptyDrop>
         </div>
       )}
 

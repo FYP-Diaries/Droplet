@@ -1,5 +1,7 @@
 # Demo setup and check (12 December)
 
+> **Update, 21 Dec:** Slack, Google and Notion now use each user's own sign-in. Section 1 and `SLACK_BOT_TOKEN` are no longer needed; see [app-setup.md](app-setup.md) instead.
+
 The demo path: log in → create a workflow from a template → set up the Slack
 message in the right-bar form → Run → the message arrives in Slack → open the
 run in Run history.

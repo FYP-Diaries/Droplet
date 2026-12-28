@@ -2,9 +2,11 @@
 // The drawer never knows which app it is showing: every field is one of the
 // kinds below, so a new app action needs a new definition, not new screen code.
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { Field } from '@/components/ui'
 import ChipTextInput from '@/components/drawers/ChipTextInput'
 import RulesField from '@/components/drawers/RulesField'
+import { connect } from '@/services/connectionService'
 import { getOptions } from '@/services/optionsService'
 
 const CONTROL = 'hold w-full bg-card px-3 py-2 text-base text-ink'
@@ -112,13 +114,55 @@ function RemoteSelect({ source, connectionId, value, onChange, a11y, loadingText
 
 // For the demo every app uses Droplet's shared developer account, so there is
 // nothing to pick: the field just says which account will be used.
-function ConnectionNote({ ready, appLabel }) {
-  if (ready === null) return <p className="text-sm text-ink-muted">Checking…</p>
-  if (ready === 'error') return <p className="text-sm text-ink-muted">Droplet couldn't check the {appLabel} account just now.</p>
-  return ready ? (
-    <p className="text-sm text-ink">Droplet's shared {appLabel} account</p>
-  ) : (
-    <p className="text-sm text-error">{appLabel} isn't set up on this server yet. Ask the team to add its developer token.</p>
+// Which of the user's accounts this step uses. Empty means "my default
+// account for this app". With no account yet, a button signs in and comes
+// back to this workflow.
+function ConnectionPicker({ app, value, onChange, appLabel, a11y }) {
+  const location = useLocation()
+  const [error, setError] = useState(null)
+  if (app === null) return <p className="text-sm text-ink-muted">Checking…</p>
+  if (app === 'error' || !app) return <p className="text-sm text-ink-muted">Droplet couldn't check your {appLabel} account just now.</p>
+  const accounts = (app.accounts ?? []).filter((a) => a.status === 'connected')
+  const via = app.sign_in_name && app.sign_in_name !== app.name ? app.sign_in_name : appLabel
+  const signIn = () =>
+    connect(app.sign_in, location.pathname).catch((e) => setError(e.message))
+
+  if (accounts.length === 0) {
+    return (
+      <div className="space-y-1.5">
+        <p className="text-sm text-ink-muted">
+          {app.accounts?.length ? `Your ${via} sign-in has expired.` : `Connect your ${via} account to use this step.`}
+        </p>
+        {app.sign_in_ready ? (
+          <button type="button" onClick={signIn} className="press cursor-pointer bg-card px-3 py-1.5 text-sm font-semibold text-ink hover:bg-mist">
+            {app.accounts?.length ? `Reconnect ${via}` : `Connect ${via}`}
+          </button>
+        ) : (
+          <p className="text-xs text-error">{via} sign-in isn't set up on this server yet.</p>
+        )}
+        {error && <p className="text-xs text-error">{error}</p>}
+      </div>
+    )
+  }
+  if (accounts.length === 1) {
+    return (
+      <p className="text-sm text-ink">
+        {accounts[0].account_label || `Your ${via} account`}{' '}
+        <Link to="/apps" className="text-xs text-accent underline-offset-4 hover:underline">
+          Manage
+        </Link>
+      </p>
+    )
+  }
+  return (
+    <select {...a11y} className={CONTROL} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Default ({accounts.find((a) => a.is_default)?.account_label ?? accounts[0].account_label})</option>
+      {accounts.map((a) => (
+        <option key={a.connection_id} value={a.connection_id}>
+          {a.account_label || a.connection_id}
+        </option>
+      ))}
+    </select>
   )
 }
 
@@ -148,7 +192,7 @@ function StringList({ value, onChange, a11y }) {
   )
 }
 
-export default function ConfigField({ field, value, error, onChange, results, connectionId, appReady, appLabel, operators }) {
+export default function ConfigField({ field, value, error, onChange, results, connectionId, app, appLabel, operators }) {
   const label = field.required || field.kind === 'connection' ? field.label : `${field.label} (optional)`
 
   const control = (a11y) => {
@@ -230,7 +274,7 @@ export default function ConfigField({ field, value, error, onChange, results, co
           />
         )
       case 'connection':
-        return <ConnectionNote ready={appReady} appLabel={appLabel} />
+        return <ConnectionPicker app={app} value={value} onChange={onChange} appLabel={appLabel} a11y={a11y} />
       case 'time':
         return <input {...a11y} type="time" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
       case 'date_time':
