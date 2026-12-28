@@ -1,5 +1,5 @@
-// The card every step on the canvas is drawn with. The five kind files
-// (TriggerNode, ActionNode, ConditionNode, LoopNode, AINode) use it and say
+// The card every step on the canvas is drawn with. The five kinds in
+// kinds.jsx (TriggerNode, ActionNode, ConditionNode, LoopNode, AINode) use it and say
 // what is different about their kind: whether wires can come in, which exits
 // it has, and one line of detail.
 // The top line shows the app's logo and name in bold (or the step's icon and

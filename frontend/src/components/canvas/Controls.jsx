@@ -3,8 +3,9 @@
 // Save never blocks. Validate saves any unsaved change, then runs the same
 // check autosave runs, and lists
 // problems in the bottom row. Run checks first, too. Activate is only for
-// schedule or app-event triggers (Baseline 2.3); a manual workflow is run,
-// never activated, so the button stays disabled and says why.
+// workflows that start by themselves, on a schedule or from an app; a manual one
+// is run, never activated, so the button stays disabled and says why. Once
+// on, the button reads "Switch off" and the next planned time shows beside it.
 import { Check, CircleAlert, LoaderCircle, Pencil, Play } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useWorkflowStore } from '@/store/workflowStore'
@@ -26,7 +27,11 @@ export default function Controls() {
   const check = useWorkflowStore((s) => s.check)
   const checking = useWorkflowStore((s) => s.checking)
   const triggerKind = useWorkflowStore((s) => s.nodes.find((n) => n.data.node_type === 'trigger')?.data.action_name ?? null)
-  const canActivate = !!triggerKind && triggerKind !== 'manual'
+  const appStart = useWorkflowStore((s) => s.nodes.some((n) => n.data.node_type === 'trigger' && n.data.provider))
+  const canActivate = triggerKind === 'schedule' || appStart
+  const toggleActive = useWorkflowStore((s) => s.toggleActive)
+  const activating = useWorkflowStore((s) => s.activating)
+  const schedule = useWorkflowStore((s) => s.schedule)
 
   if (!workflow) return null
   const saved = SAVE_STATES[saveState] ?? SAVE_STATES.saved
@@ -53,15 +58,34 @@ export default function Controls() {
         </span>
         <Button variant="secondary" onClick={save} disabled={saveState === 'saving'}>Save</Button>
         <Button variant="secondary" onClick={saveState === 'saved' ? check : save} loading={checking}>Validate</Button>
+        {workflow.is_active && (
+          <span className="flex items-center gap-1 text-xs font-medium text-success" title={schedule?.next_run_at ? `Next run: ${new Date(schedule.next_run_at).toLocaleString()}` : undefined}>
+            <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+            On{schedule?.summary ? ` · ${schedule.summary}` : ''}
+          </span>
+        )}
         <Button
           variant="secondary"
-          disabled // schedules and app events come later, so nothing can be activated yet
-          title={canActivate ? 'Activating schedules and app events is coming soon.' : 'Only workflows that start on a schedule or an app event can be activated. Use Run for this one.'}
+          onClick={toggleActive}
+          loading={activating}
+          disabled={!canActivate && !workflow.is_active}
+          title={
+            workflow.is_active
+              ? 'Stop this workflow from starting by itself.'
+              : canActivate
+                ? 'Let this workflow start by itself.'
+                : 'Only workflows that start by themselves can be switched on. Use Run for this one.'
+          }
         >
-          Activate
+          {workflow.is_active ? 'Switch off' : 'Activate'}
         </Button>
         {/* Run is the one strong button, so it sits last, where the eye ends. */}
-        <Button onClick={startRun} loading={running}>
+        <Button
+          onClick={startRun}
+          loading={running}
+          disabled={appStart}
+          title={appStart ? 'This workflow starts when something new happens in the app. Use Activate.' : undefined}
+        >
           <span className="flex items-center gap-1.5">
             <Play size={14} aria-hidden="true" className="fill-current" />
             Run

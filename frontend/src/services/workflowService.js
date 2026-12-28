@@ -19,6 +19,10 @@ export const validateWorkflow = (id) => api(`/api/workflows/${id}/validate`, { m
 // Queues a manual run. Returns { log_id, status }.
 export const runWorkflow = (id) => api(`/api/workflows/${id}/run`, { method: 'POST' })
 
+// Switches a scheduled workflow on or off. Activate returns { is_active, next_run_at, summary }.
+export const activateWorkflow = (id) => api(`/api/workflows/${id}/activate`, { method: 'POST' })
+export const deactivateWorkflow = (id) => api(`/api/workflows/${id}/deactivate`, { method: 'POST' })
+
 export const createFromTemplate = (templateId) => api(`/api/templates/${templateId}/use`, { method: 'POST' })
 
 // Runs are read straight from Supabase: Row Level Security only returns the

@@ -28,6 +28,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.services.engine.graph import Graph
+from app.services.engine.loops import check_loops
 from app.services.node_catalogue import get_definition
 from app.services.node_config import validate_config
 
@@ -142,6 +143,9 @@ def validate_workflow(
             cycle[0],
         )
 
+    for loop_id, message in check_loops(g):
+        error("loop", message, loop_id)
+
     # 1. configured, and 4. accounts
     for nid, node in g.nodes.items():
         defn = get_definition(node.get("node_type"), node.get("provider"), node.get("action_name"))
@@ -176,6 +180,17 @@ def validate_workflow(
                     nid,
                     "connection_id",
                 )
+
+        # a schedule must be one of the presets Droplet runs (D-18)
+        if node.get("node_type") == "trigger" and node.get("action_name") == "schedule":
+            config = node.get("config") or {}
+            if config.get("frequency"):
+                from app.services.engine.schedules import ScheduleError, check_config
+
+                try:
+                    check_config(config)
+                except ScheduleError as exc:
+                    error("schedule", exc.message, nid, "frequency")
 
         # warning: If / Else with nothing on its No path
         if node.get("node_type") == "condition":

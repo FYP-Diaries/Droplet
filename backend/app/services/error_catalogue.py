@@ -68,3 +68,10 @@ def explain(category: str | None) -> dict:
     """Title and next step for a category; unknown categories fall back safely."""
     key = category if category in CATALOGUE else "unknown"
     return {"category": key, **CATALOGUE[key]}
+
+
+# Error categories agreed with the engine (app/services/engine/actions.py).
+# A test fails if this list and CATALOGUE drift apart.
+ERROR_CATEGORIES_EXPECTED = frozenset(
+    {"auth", "permission", "not_found", "invalid_input", "rate_limit", "network", "app_server", "ai", "timeout", "unknown"}
+)
