@@ -1,0 +1,527 @@
+[
+  {
+    "template_id": "it-helpdesk-triage",
+    "name": "Triage new IT helpdesk tickets",
+    "category": "Education",
+    "description": "When a new ticket arrives on the university portal, the AI decides if it is urgent. Urgent tickets are posted in Slack for the IT team; the rest go to the helpdesk queue.",
+    "department": "IT department",
+    "needs_portal": {
+      "events": [
+        "ticket_created"
+      ],
+      "actions": [
+        "update_ticket"
+      ]
+    },
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": "portal",
+          "action_name": "ticket_created",
+          "position": {
+            "x": 80,
+            "y": 200
+          },
+          "config": {}
+        },
+        {
+          "node_id": "ai",
+          "node_type": "ai_agent",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 380,
+            "y": 200
+          },
+          "config": {
+            "instructions": [
+              {
+                "text": "Read this IT helpdesk ticket and decide how urgent it is. A lab, classroom or exam that can't go ahead is urgent.\nTitle: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "title"
+                }
+              },
+              {
+                "text": "\nDetails: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "description"
+                }
+              },
+              {
+                "text": "\nPriority picked by the sender: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "priority"
+                }
+              }
+            ],
+            "answer_type": "choice",
+            "choices": [
+              "urgent",
+              "normal"
+            ]
+          }
+        },
+        {
+          "node_id": "check",
+          "node_type": "condition",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 680,
+            "y": 200
+          },
+          "config": {
+            "match": "all",
+            "rules": [
+              {
+                "value_type": "text",
+                "left": [
+                  {
+                    "chip": {
+                      "node_id": "ai",
+                      "output": "answer"
+                    }
+                  }
+                ],
+                "operator": "equals",
+                "right": [
+                  {
+                    "text": "urgent"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "node_id": "alert",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 980,
+            "y": 100
+          },
+          "config": {
+            "channel": "",
+            "message": [
+              {
+                "text": "Urgent IT ticket #"
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "id"
+                }
+              },
+              {
+                "text": ": "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "title"
+                }
+              },
+              {
+                "text": " (from "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "requester_email"
+                }
+              },
+              {
+                "text": ")"
+              }
+            ]
+          }
+        },
+        {
+          "node_id": "queue",
+          "node_type": "action",
+          "provider": "portal",
+          "action_name": "update_ticket",
+          "position": {
+            "x": 980,
+            "y": 300
+          },
+          "config": {
+            "ticket_id": [
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "id"
+                }
+              }
+            ],
+            "status": "in_progress",
+            "assignee": "Helpdesk queue"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-main-ai",
+          "source": "trigger",
+          "target": "ai",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "ai-main-check",
+          "source": "ai",
+          "target": "check",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "check-true-alert",
+          "source": "check",
+          "target": "alert",
+          "sourceHandle": "true"
+        },
+        {
+          "id": "check-false-queue",
+          "source": "check",
+          "target": "queue",
+          "sourceHandle": "false"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "cs-assignment-reminders",
+    "name": "Remind students about CS assignments",
+    "category": "Education",
+    "description": "Every morning, Droplet reads the CS assignments due in the next two days from the university portal and posts a friendly reminder for each one in Slack.",
+    "department": "CS department",
+    "needs_portal": {
+      "events": [],
+      "actions": [
+        "list_assignments"
+      ]
+    },
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": null,
+          "action_name": "schedule",
+          "position": {
+            "x": 80,
+            "y": 200
+          },
+          "config": {
+            "frequency": "daily",
+            "at_time": "09:00"
+          }
+        },
+        {
+          "node_id": "due",
+          "node_type": "action",
+          "provider": "portal",
+          "action_name": "list_assignments",
+          "position": {
+            "x": 380,
+            "y": 200
+          },
+          "config": {
+            "due_within_days": "2"
+          }
+        },
+        {
+          "node_id": "each",
+          "node_type": "loop",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 680,
+            "y": 200
+          },
+          "config": {
+            "items": [
+              {
+                "chip": {
+                  "node_id": "due",
+                  "output": "response"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node_id": "ai",
+          "node_type": "ai_agent",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 980,
+            "y": 100
+          },
+          "config": {
+            "instructions": [
+              {
+                "text": "Write a one-line, friendly reminder for students about this assignment. Mention the course code, the title and the due date.\n"
+              },
+              {
+                "chip": {
+                  "node_id": "each",
+                  "output": "item"
+                }
+              }
+            ],
+            "answer_type": "text",
+            "answer_length": "short"
+          }
+        },
+        {
+          "node_id": "post",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 1280,
+            "y": 100
+          },
+          "config": {
+            "channel": "",
+            "message": [
+              {
+                "chip": {
+                  "node_id": "ai",
+                  "output": "answer"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-main-due",
+          "source": "trigger",
+          "target": "due",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "due-main-each",
+          "source": "due",
+          "target": "each",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "each-each-ai",
+          "source": "each",
+          "target": "ai",
+          "sourceHandle": "each"
+        },
+        {
+          "id": "ai-main-post",
+          "source": "ai",
+          "target": "post",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "humanities-seminar-announcement",
+    "name": "Announce Humanities seminars",
+    "category": "Education",
+    "description": "When the Humanities department adds a seminar on the university portal, the AI writes a short announcement for Slack and Droplet puts the seminar in Google Calendar.",
+    "department": "Humanities department",
+    "needs_portal": {
+      "events": [
+        "seminar_announced"
+      ],
+      "actions": []
+    },
+    "graph": {
+      "nodes": [
+        {
+          "node_id": "trigger",
+          "node_type": "trigger",
+          "provider": "portal",
+          "action_name": "seminar_announced",
+          "position": {
+            "x": 80,
+            "y": 200
+          },
+          "config": {}
+        },
+        {
+          "node_id": "ai",
+          "node_type": "ai_agent",
+          "provider": null,
+          "action_name": null,
+          "position": {
+            "x": 380,
+            "y": 200
+          },
+          "config": {
+            "instructions": [
+              {
+                "text": "Write a short, warm announcement for students about this seminar, in three sentences at most.\nTitle: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "title"
+                }
+              },
+              {
+                "text": "\nSpeaker: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "speaker"
+                }
+              },
+              {
+                "text": "\nVenue: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "venue"
+                }
+              },
+              {
+                "text": "\nStarts: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "starts_at"
+                }
+              },
+              {
+                "text": "\nAbout: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "description"
+                }
+              }
+            ],
+            "answer_type": "text",
+            "answer_length": "medium"
+          }
+        },
+        {
+          "node_id": "post",
+          "node_type": "action",
+          "provider": "slack",
+          "action_name": "send_channel_message",
+          "position": {
+            "x": 680,
+            "y": 200
+          },
+          "config": {
+            "channel": "",
+            "message": [
+              {
+                "chip": {
+                  "node_id": "ai",
+                  "output": "answer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node_id": "calendar",
+          "node_type": "action",
+          "provider": "google_calendar",
+          "action_name": "create_event",
+          "position": {
+            "x": 980,
+            "y": 200
+          },
+          "config": {
+            "calendar": "",
+            "title": [
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "title"
+                }
+              }
+            ],
+            "starts_at": [
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "starts_at"
+                }
+              }
+            ],
+            "duration_minutes": 90,
+            "location": [
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "venue"
+                }
+              }
+            ],
+            "description": [
+              {
+                "text": "Speaker: "
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "speaker"
+                }
+              },
+              {
+                "text": "\n"
+              },
+              {
+                "chip": {
+                  "node_id": "trigger",
+                  "output": "description"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "trigger-main-ai",
+          "source": "trigger",
+          "target": "ai",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "ai-main-post",
+          "source": "ai",
+          "target": "post",
+          "sourceHandle": "main"
+        },
+        {
+          "id": "post-main-calendar",
+          "source": "post",
+          "target": "calendar",
+          "sourceHandle": "main"
+        }
+      ]
+    }
+  }
+]
