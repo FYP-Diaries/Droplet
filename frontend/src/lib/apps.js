@@ -1,7 +1,12 @@
 // The apps Droplet can talk to: display name, brand colour and logo.
+// The real list comes from the backend (GET /api/apps, built from each app's
+// manifest); loadApps() merges it in after login. The entries below are only
+// a starting set so the public landing page has logos before anyone logs in.
 // Logos are each company's own mark, from the Simple Icons set
 // (simpleicons.org, CC0). They are used only to say which app a step talks to.
 // The picture itself is drawn by components/common/AppIcon.jsx.
+import { api } from '@/services/api'
+
 export const APPS = {
   slack: {
     name: 'Slack',
@@ -38,3 +43,20 @@ export const APPS = {
 
 // "slack" -> "Slack". Null for anything that isn't an app.
 export const appName = (provider) => APPS[provider]?.name ?? null
+// Fetches every app from the backend and merges it into APPS (name, colour,
+// logo). Resolves to the full list from the API, with each app's status:
+//   { id, name, description, category, color, logo, sign_in, sign_in_name,
+//     sign_in_ready, live, ready, accounts: [...], steps: [...] }
+let loading = null
+export function loadApps({ fresh = false } = {}) {
+  if (!loading || fresh) {
+    loading = api('/api/apps').then((list) => {
+      for (const app of list) APPS[app.id] = { name: app.name, color: app.color, path: app.logo || APPS[app.id]?.path || '' }
+      return list
+    })
+    loading.catch(() => {
+      loading = null
+    })
+  }
+  return loading
+}

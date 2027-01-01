@@ -1,0 +1,1 @@
+"""Google Calendar: start before an event. Creating and listing events come with their own code."""

@@ -5,7 +5,7 @@ import { PASSWORD_RULES } from '@/lib/authErrors'
 
 export default function PasswordChecklist({ value, id }) {
   return (
-    <ul id={id} className="grid gap-1 pt-1 text-xs sm:grid-cols-2" aria-label="Password rules">
+    <ul id={id} className="grid gap-1 pt-1 text-xs" aria-label="Password rules">
       {PASSWORD_RULES.map((rule) => {
         const met = rule.test(value ?? '')
         return (

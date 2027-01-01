@@ -1,0 +1,1 @@
+"""Discord: send messages to the channel picked at sign-in."""

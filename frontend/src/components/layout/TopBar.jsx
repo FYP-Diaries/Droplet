@@ -4,13 +4,14 @@
 // from anywhere, as the lead asked. The active tab gets a light tint and an underline.
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Wordmark } from '@/components/brand/DropletMark'
+import DropletMark, { Wordmark } from '@/components/brand/DropletMark'
 import { useAuth } from '@/context/AuthContext'
 
 const TABS = [
   ['/home', 'Home'],
   ['/workflows', 'Workflows'],
   ['/runs', 'Run history'],
+  ['/apps', 'Apps'],
 ]
 
 // A round button with the account's initial. It opens a small panel with the
@@ -35,7 +36,7 @@ function AccountMenu() {
   }, [open])
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative shrink-0">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -68,19 +69,25 @@ function AccountMenu() {
 
 export default function TopBar() {
   return (
-    <header className="relative z-40 flex h-14 shrink-0 items-center justify-between bg-ink px-6 text-white">
-      <div className="flex h-full items-center gap-8">
-        <Link to="/" title="About Droplet" className="rounded-md text-white transition-opacity hover:opacity-85">
-          <Wordmark light />
+    <header className="relative z-40 flex h-14 shrink-0 items-center justify-between gap-2 bg-ink px-3 text-white sm:px-6">
+      <div className="flex h-full min-w-0 items-center gap-3 sm:gap-8">
+        {/* On a phone only the drop shows, so the tabs and the account button fit. */}
+        <Link to="/" title="About Droplet" aria-label="About Droplet" className="shrink-0 rounded-md text-white transition-opacity hover:opacity-85">
+          <span className="flex sm:hidden">
+            <DropletMark size={22} light />
+          </span>
+          <span className="hidden sm:flex">
+            <Wordmark light />
+          </span>
         </Link>
-        <nav aria-label="Main" className="flex h-full items-center gap-1 text-sm">
+        <nav aria-label="Main" className="flex h-full min-w-0 items-center gap-0.5 overflow-x-auto text-sm sm:gap-1">
           {TABS.map(([to, label]) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/home'}
               className={({ isActive }) =>
-                `rounded-md px-3 py-1.5 transition-colors ${
+                `rounded-md px-2 py-1.5 whitespace-nowrap transition-colors sm:px-3 ${
                   isActive
                     ? 'bg-white/12 font-semibold text-white shadow-[inset_0_-2px_0_var(--sun)]'
                     : 'text-white/70 hover:bg-white/8 hover:text-white'
