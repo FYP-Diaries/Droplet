@@ -265,7 +265,7 @@ class Store:
 DROPLET_EVENTS = [
     {
         "key": "ticket_created",
-        "label": "New IT ticket",
+        "label": "Ticket created",
         "description": "Someone opened an IT helpdesk ticket.",
         "fields": [
             {"key": "id", "label": "Ticket number", "path": "id", "type": "number"},
@@ -277,7 +277,7 @@ DROPLET_EVENTS = [
     },
     {
         "key": "assignment_created",
-        "label": "New CS assignment",
+        "label": "Assignment created",
         "description": "A teacher added an assignment to a CS course.",
         "fields": [
             {"key": "id", "label": "Assignment number", "path": "id", "type": "number"},
@@ -290,7 +290,7 @@ DROPLET_EVENTS = [
     },
     {
         "key": "seminar_announced",
-        "label": "New Humanities seminar",
+        "label": "Seminar announced",
         "description": "The Humanities department added a seminar or event.",
         "fields": [
             {"key": "id", "label": "Event number", "path": "id", "type": "number"},

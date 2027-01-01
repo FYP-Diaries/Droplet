@@ -46,6 +46,7 @@ class ExecutionLog(RunOutcome):
     workflow_title: str = ""
     user_id: str
     trigger_type: str = "manual"  # manual, schedule or event: what started the run
+    trigger_label: str | None = None  # the same in words: "Every day at 09:00", "New row (Google Sheets)"
     trigger_data: dict[str, Any] = {}
     trigger_node_id: str | None = None
     graph_snapshot: dict[str, Any] = {}

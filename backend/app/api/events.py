@@ -33,6 +33,22 @@ router = APIRouter(prefix="/api/events", tags=["events"])
 SLACK_TRIGGER = "new_channel_message"
 MAX_AGE_SECONDS = 5 * 60  # older requests may be replays
 MAX_EVENT_BYTES = 50_000  # a portal event is a handful of fields
+MAX_SLACK_BYTES = 500_000  # Slack's events are far smaller; this only stops floods
+
+
+async def read_body(request: Request, limit: int) -> bytes:
+    """The request body, refused with 413 when it is over `limit` bytes.
+    A body that says it is too big is refused before it is read."""
+    try:
+        declared = int(request.headers.get("content-length") or 0)
+    except ValueError:
+        declared = 0
+    if declared > limit:
+        raise HTTPException(413, "That event is too big.")
+    body = await request.body()
+    if len(body) > limit:
+        raise HTTPException(413, "That event is too big.")
+    return body
 
 
 def slack_signature_ok(
@@ -77,7 +93,7 @@ async def slack_events(request: Request, background: BackgroundTasks):
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Slack events aren't set up yet."
         )
-    body = await request.body()
+    body = await read_body(request, MAX_SLACK_BYTES)
     if not slack_signature_ok(
         body,
         request.headers.get("X-Slack-Request-Timestamp"),
@@ -157,11 +173,7 @@ async def custom_app_event(
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED, "Unknown address or wrong secret."
         )
-    body = await request.body()
-    if len(body) > MAX_EVENT_BYTES:
-        raise HTTPException(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "That event is too big."
-        )
+    body = await read_body(request, MAX_EVENT_BYTES)
     try:
         payload = json.loads(body)
     except ValueError:

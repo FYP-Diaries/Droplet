@@ -191,3 +191,39 @@ def test_validation_rejects_a_non_preset_schedule():
     result = validate_workflow([trig], [], account_ready=lambda *a: True)
     codes = {p["code"] for p in result["problems"]}
     assert "schedule" in codes or "not_available" in codes
+
+
+# ---- The daily sign-in check
+
+
+@pytest.fixture
+def sign_in_checks(monkeypatch):
+    from app.services.connectors import connections
+
+    calls = []
+    monkeypatch.setattr(schedules, "_next_sign_in_check", None)
+    monkeypatch.setattr(connections, "check_everyone", lambda: calls.append(1) or {"working": 1, "ended": 0, "unknown": 0})
+    return calls
+
+
+def test_sign_ins_are_checked_once_a_day_starting_soon_after_start_up(sign_in_checks):
+    from datetime import timedelta
+
+    start = datetime(2027, 1, 2, 9, 0, tzinfo=UTC)
+    run_now = lambda job: job()  # noqa: E731
+    assert not schedules.check_sign_ins_if_due(start, start=run_now)  # just started: wait a little
+    assert not schedules.check_sign_ins_if_due(start + timedelta(minutes=5), start=run_now)
+    assert schedules.check_sign_ins_if_due(start + timedelta(minutes=10), start=run_now)
+    assert not schedules.check_sign_ins_if_due(start + timedelta(hours=12), start=run_now)
+    assert schedules.check_sign_ins_if_due(start + timedelta(hours=24, minutes=10), start=run_now)
+    assert len(sign_in_checks) == 2
+
+
+def test_a_failing_sign_in_check_never_stops_the_scheduler(monkeypatch):
+    from app.services.connectors import connections
+
+    def broken():
+        raise RuntimeError("Google is down")
+
+    monkeypatch.setattr(connections, "check_everyone", broken)
+    schedules._check_sign_ins()  # logs the problem, raises nothing

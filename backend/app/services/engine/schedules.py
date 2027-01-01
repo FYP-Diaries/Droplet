@@ -12,7 +12,8 @@ How it works: Activate adds a row to the `schedules` table with the next
 planned time. A background thread (start_scheduler) wakes every
 SCHEDULER_TICK_SECONDS, queues a run for each schedule that is due, and works
 out the next time from the trigger's form as it is now, so editing the form
-takes effect at the following run.
+takes effect at the following run. The same thread also starts the daily
+sign-in check (check_sign_ins_if_due), so ended app sign-ins show before a run fails.
 
 next_run_after() is pure, so the timing rules are tested without a database.
 """
@@ -246,6 +247,44 @@ def _start_worker(workflow_id: str) -> None:
     threading.Thread(target=run_service.process_queue, args=(workflow_id,), daemon=True).start()
 
 
+# ----------------------------------------------------------------- Daily sign-in check
+# Google ends a test user's sign-in after 7 days. Once a day the scheduler asks every
+# saved sign-in whether it still works (connections.check_everyone), so an ended one
+# shows "Reconnect" on Connected apps before a run fails. The first check is a few
+# minutes after start-up, so restarting the backend doesn't set off a burst of calls.
+
+SIGN_IN_CHECK_EVERY = timedelta(hours=24)
+SIGN_IN_CHECK_FIRST_AFTER = timedelta(minutes=10)
+_next_sign_in_check: datetime | None = None
+
+
+def check_sign_ins_if_due(now: datetime, start=None) -> bool:
+    """Starts the daily sign-in check when it is due. Returns whether it started.
+    start(job) runs it; by default in its own thread, so a slow app never holds up schedules."""
+    global _next_sign_in_check
+    if _next_sign_in_check is None:
+        _next_sign_in_check = now + SIGN_IN_CHECK_FIRST_AFTER
+    if now < _next_sign_in_check:
+        return False
+    _next_sign_in_check = now + SIGN_IN_CHECK_EVERY
+    (start or _in_background)(_check_sign_ins)
+    return True
+
+
+def _check_sign_ins() -> None:
+    try:
+        from app.services.connectors import connections
+
+        counts = connections.check_everyone()
+        log.info("Daily sign-in check: %s", counts)
+    except Exception:  # an app being down must never stop the scheduler
+        log.exception("Daily sign-in check failed")
+
+
+def _in_background(job) -> None:
+    threading.Thread(target=job, name="droplet-sign-in-check", daemon=True).start()
+
+
 _stop = threading.Event()
 
 
@@ -260,6 +299,10 @@ def start_scheduler() -> None:
                 tick()
             except Exception:  # keep the clock going whatever happens
                 log.exception("Scheduler tick failed")
+            try:
+                check_sign_ins_if_due(datetime.now(UTC))
+            except Exception:
+                log.exception("Starting the daily sign-in check failed")
 
     threading.Thread(target=loop, name="droplet-scheduler", daemon=True).start()
 

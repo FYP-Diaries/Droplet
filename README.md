@@ -58,7 +58,9 @@ backend/app/
     node_catalogue.py   every step type as data (fields, outputs, exits)
     node_config.py      form rules, shared by the form and the validator
     error_catalogue.py  the 10 plain error categories and their fixes
-    connectors/         one file per app (Slack, Google, Notion) behind run_action()
+    connectors/         one folder per app (manifest.py and actions.py) for all 12 apps: Gmail,
+                        Google Calendar, Drive, Sheets, Docs, Classroom, Microsoft Teams, Slack,
+                        Notion, Discord, Trello, GitHub; custom.py for a department's own app
     engine/             graph, validation, chips, If / Else, For each, AI Agent, runner, run queue,
                         schedules, app_triggers (starts from new emails, rows and events)
   templates/            starter workflows: everyday.json and education.json (JSON)
@@ -77,7 +79,10 @@ frontend/src/
   store/                workflowStore.js, the editor's state
   services/             calls to the backend and Supabase
   lib/                  small helpers (problems, apps, onboarding, field checks)
-docs/                   setup guides for the demo, Google and app tokens
+docs/                   app-setup.md (each app's sign-in), connectors.md (adding an app),
+                        deploy.md (going live), portal-demo.md (the portal rehearsal),
+                        security.md (who can see what, and the live database check)
+training/               dataset, fine-tuning and evaluation for the assistant (see training/README.md)
 portal/main.py          the mock Demo University Portal (IT tickets, CS assignments,
                         Humanities events) used to show custom department apps
 ```

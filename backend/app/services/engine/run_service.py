@@ -2,7 +2,8 @@
 
 * start_run() checks the daily limit, then adds a "queued" row holding the
   exact graph the run will use (graph_snapshot) and what started it
-  (trigger_type: manual, schedule or event; trigger_data: its fields).
+  (trigger_type: manual, schedule or app; trigger_label: the same in words,
+  such as "Every day at 09:00"; trigger_data: its fields).
 * Runs and AI Agent calls share the daily allowance (D-15): usage_today()
   counts both, and the engine gets the AI calls still allowed.
 * process_queue() runs the queued rows of one workflow, oldest first, one at
@@ -77,6 +78,30 @@ def usage_today(user_id: str) -> int:
 runs_today = usage_today
 
 
+def trigger_label(trigger: dict[str, Any] | None, trigger_type: str) -> str:
+    """What started a run, in words for Run history:
+    "Run by hand", "Every day at 09:00", "New message in a channel (Slack)",
+    "Ticket created (Demo University Portal)"."""
+    if trigger_type == "manual" or not trigger:
+        return "Run by hand"
+    if trigger_type == "schedule":
+        from app.services.engine.schedules import describe
+
+        return describe(trigger.get("config") or {})
+    from app.services.connectors import custom
+    from app.services.node_catalogue import get_definition
+
+    provider = trigger.get("provider")
+    try:
+        defn = get_definition("trigger", provider, trigger.get("action_name"))
+        app = custom.manifest_for(provider).name if custom.is_custom(provider) else None
+    except Exception:  # a custom app that was deleted, or can't be read right now
+        defn, app = None, None
+    if defn is None:
+        return "An app event"
+    return f"{defn.label} ({app})" if app else defn.label
+
+
 def start_run(
     workflow: dict[str, Any],
     user_id: str,
@@ -94,6 +119,7 @@ def start_run(
         "user_id": user_id,
         "status": "queued",
         "trigger_type": trigger_type,
+        "trigger_label": trigger_label(trigger, trigger_type),
         "trigger_data": trigger_data or {},
         "trigger_node_id": trigger["node_id"] if trigger else None,
         "graph_snapshot": {
@@ -102,7 +128,14 @@ def start_run(
             "edges": workflow.get("edges") or [],
         },
     }
-    return _db().table("execution_logs").insert(row).execute().data[0]
+    try:
+        return _db().table("execution_logs").insert(row).execute().data[0]
+    except Exception as exc:
+        if "trigger_label" not in str(exc):
+            raise
+        # SQL 009 hasn't been run yet: store the run without the words.
+        row.pop("trigger_label")
+        return _db().table("execution_logs").insert(row).execute().data[0]
 
 
 def _lock_for(workflow_id: str) -> threading.Lock:

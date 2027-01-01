@@ -30,7 +30,7 @@ export const createFromTemplate = (templateId, choice) =>
 // Runs are read straight from Supabase: Row Level Security only returns the
 // user's own runs, and the browser can read but never write them.
 const RUN_COLUMNS =
-  'log_id,workflow_id,workflow_title,status,trigger_type,duration_ms,error_category,error_summary,node_results,queued_at,started_at,finished_at'
+  'log_id,workflow_id,workflow_title,status,trigger_type,trigger_label,duration_ms,error_category,error_summary,node_results,queued_at,started_at,finished_at'
 
 export async function getRun(logId) {
   const { data, error } = await supabase.from('execution_logs').select(RUN_COLUMNS).eq('log_id', logId).single()

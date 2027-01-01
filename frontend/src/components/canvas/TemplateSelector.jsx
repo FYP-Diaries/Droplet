@@ -5,8 +5,8 @@
 // and the whole card is the button.
 //
 // Department templates (category "Education") use the user's university
-// portal, connected on the Apps page as a custom app. Choosing one asks which
-// portal app to use when there is more than one, and points to the Apps page
+// portal, connected on the Custom apps page. Choosing one asks which
+// portal app to use when there is more than one, and points to Custom apps
 // when there is none.
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -161,10 +161,10 @@ export default function TemplateSelector({ onCancel }) {
       {noPortal && (
         <Notice tone="info">
           This template uses your university portal, which isn't connected yet. Add it on the{' '}
-          <Link to="/apps" className="font-semibold underline">
-            Apps page
+          <Link to="/custom-apps" className="font-semibold underline">
+            Custom apps page
           </Link>{' '}
-          as a custom app, then come back.
+          with its actions and events, then come back.
         </Notice>
       )}
       {picking && (

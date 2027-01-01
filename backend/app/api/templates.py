@@ -60,7 +60,7 @@ def with_portal(template: dict, provider: str, definition: dict) -> dict:
             status.HTTP_409_CONFLICT,
             "That app doesn't have "
             + ", ".join(missing)
-            + " yet. Add it on the Apps page (see the portal setup guide), then try again.",
+            + " yet. Add it on the Custom apps page (see the portal setup guide), then try again.",
         )
     nodes = [
         {**n, "provider": provider} if n.get("provider") == PORTAL else n
@@ -94,7 +94,7 @@ def use_template(
         if not app_id:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
-                "This template uses your university portal. Connect it on the Apps page first, "
+                "This template uses your university portal. Connect it on the Custom apps page first, "
                 "then pick it here.",
             )
         from app.services.connectors import ConnectorError, custom
