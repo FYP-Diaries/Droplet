@@ -23,12 +23,14 @@ export const runWorkflow = (id) => api(`/api/workflows/${id}/run`, { method: 'PO
 export const activateWorkflow = (id) => api(`/api/workflows/${id}/activate`, { method: 'POST' })
 export const deactivateWorkflow = (id) => api(`/api/workflows/${id}/deactivate`, { method: 'POST' })
 
-export const createFromTemplate = (templateId) => api(`/api/templates/${templateId}/use`, { method: 'POST' })
+// choice: { custom_app_id } for a department template that uses the university portal.
+export const createFromTemplate = (templateId, choice) =>
+  api(`/api/templates/${templateId}/use`, { method: 'POST', ...(choice ? { body: choice } : {}) })
 
 // Runs are read straight from Supabase: Row Level Security only returns the
 // user's own runs, and the browser can read but never write them.
 const RUN_COLUMNS =
-  'log_id,workflow_id,workflow_title,status,trigger_type,duration_ms,error_category,error_summary,node_results,queued_at,started_at,finished_at'
+  'log_id,workflow_id,workflow_title,status,trigger_type,trigger_label,duration_ms,error_category,error_summary,node_results,queued_at,started_at,finished_at'
 
 export async function getRun(logId) {
   const { data, error } = await supabase.from('execution_logs').select(RUN_COLUMNS).eq('log_id', logId).single()

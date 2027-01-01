@@ -58,10 +58,12 @@ backend/app/
     node_catalogue.py   every step type as data (fields, outputs, exits)
     node_config.py      form rules, shared by the form and the validator
     error_catalogue.py  the 10 plain error categories and their fixes
-    connectors/         one file per app (Slack, Google, Notion) behind run_action()
+    connectors/         one folder per app (manifest.py and actions.py) for all 12 apps: Gmail,
+                        Google Calendar, Drive, Sheets, Docs, Classroom, Microsoft Teams, Slack,
+                        Notion, Discord, Trello, GitHub; custom.py for a department's own app
     engine/             graph, validation, chips, If / Else, For each, AI Agent, runner, run queue,
                         schedules, app_triggers (starts from new emails, rows and events)
-  templates/            starter workflows (JSON)
+  templates/            starter workflows: everyday.json and education.json (JSON)
   kb/                   help pages: the Help page and the assistant read these
 backend/tests/          pytest suite
 
@@ -77,7 +79,12 @@ frontend/src/
   store/                workflowStore.js, the editor's state
   services/             calls to the backend and Supabase
   lib/                  small helpers (problems, apps, onboarding, field checks)
-docs/                   setup guides for the demo, Google and app tokens
+docs/                   app-setup.md (each app's sign-in), connectors.md (adding an app),
+                        deploy.md (going live), portal-demo.md (the portal rehearsal),
+                        security.md (who can see what, and the live database check)
+training/               dataset, fine-tuning and evaluation for the assistant (see training/README.md)
+portal/main.py          the mock Demo University Portal (IT tickets, CS assignments,
+                        Humanities events) used to show custom department apps
 ```
 
 ---
@@ -150,6 +157,17 @@ npm.cmd run dev
 ```
 
 Open the URL Vite prints (normally `http://localhost:5173`). Keep both terminal windows running while using the app.
+
+### 3. Demo University Portal (optional, for the department demo)
+
+A small stand-in for a department's own software. From the repo folder, in a third terminal (the backend's venv has everything it needs):
+
+```powershell
+backend\venv\Scripts\activate
+uvicorn portal.main:app --port 8100
+```
+
+Its actions are at `http://localhost:8100/openapi.json`; sign in with the header `X-API-Key: demo-portal-key` or with OAuth (client id `droplet`, secret `demo-portal-secret`). To have it start workflows, set `DROPLET_EVENT_URL` (the custom app's event address in Droplet) and `DROPLET_EVENT_SECRET` before starting it. On one machine, also set `ALLOW_LOCAL_CUSTOM_APPS=true` in `backend\.env`.
 
 ---
 

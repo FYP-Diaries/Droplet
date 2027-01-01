@@ -1,0 +1,8 @@
+# Serves a fine-tuned GGUF in Ollama. From the training folder:
+#   ollama create droplet-slm -f Modelfile
+# Change the FROM line to the .gguf file that finetune_slm.py wrote.
+FROM ./out/slm-2b/gguf/unsloth.Q4_K_M.gguf
+
+# Same settings the backend asks for (app/api/assistant.py).
+PARAMETER temperature 0.3
+PARAMETER num_ctx 4096

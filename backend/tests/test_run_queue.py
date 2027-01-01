@@ -153,3 +153,77 @@ def test_keeps_latest_50(db):
     rows = db.tables["execution_logs"]
     assert len(rows) == 50
     assert all(r["log_id"] not in {"old0", "old1", "old2", "old3", "old4", "old5"} for r in rows)
+
+# ---- What started a run, in words (Day 5)
+
+
+def test_trigger_label_in_words(db):
+    run_service.start_run(WORKFLOW, "u1")
+    scheduled = {**WORKFLOW, "nodes": [
+        {"node_id": "t", "node_type": "trigger", "action_name": "schedule",
+         "config": {"frequency": "daily", "at_time": "08:30"}},
+        *WORKFLOW["nodes"][1:],
+    ]}
+    run_service.start_run(scheduled, "u1", trigger_type="schedule")
+    sheet = {**WORKFLOW, "nodes": [
+        {"node_id": "t", "node_type": "trigger", "provider": "google_sheets",
+         "action_name": "new_row", "config": {}},
+        *WORKFLOW["nodes"][1:],
+    ]}
+    run_service.start_run(sheet, "u1", trigger_type="app", trigger_data={"row": 3})
+    # Pressing Run on a workflow with an app start is still "by hand".
+    run_service.start_run(sheet, "u1", trigger_type="manual")
+    labels = [r["trigger_label"] for r in db.tables["execution_logs"]]
+    from app.services.node_catalogue import get_definition
+
+    assert labels == [
+        "Run by hand",
+        "Every day at 08:30",
+        get_definition("trigger", "google_sheets", "new_row").label,
+        "Run by hand",
+    ]
+
+
+def test_trigger_label_for_custom_apps(db, monkeypatch):
+    from app.services.connectors import custom
+
+    portal = "custom_" + "1" * 32
+    label = type("D", (), {"label": "Ticket created"})()
+    monkeypatch.setattr(
+        "app.services.node_catalogue.get_definition",
+        lambda t, p, a: label if p == portal else None,
+    )
+    monkeypatch.setattr(custom, "manifest_for", lambda p: type("M", (), {"name": "Demo University Portal"})())
+    start = {"node_id": "t", "node_type": "trigger", "provider": portal, "action_name": "ticket_created", "config": {}}
+    run_service.start_run({**WORKFLOW, "nodes": [start, *WORKFLOW["nodes"][1:]]}, "u1", trigger_type="app")
+    assert db.tables["execution_logs"][0]["trigger_label"] == "Ticket created (Demo University Portal)"
+
+
+def test_trigger_label_for_a_deleted_custom_app(db, monkeypatch):
+    from app.services.connectors import custom
+
+    def gone(provider):
+        raise RuntimeError("no such app")
+
+    monkeypatch.setattr(custom, "manifest_for", gone)
+    monkeypatch.setattr(custom, "node_type_for", lambda *a: gone(a))
+    gone = {**WORKFLOW, "nodes": [
+        {"node_id": "t", "node_type": "trigger", "provider": "custom_" + "0" * 32,
+         "action_name": "ticket_created", "config": {}},
+        *WORKFLOW["nodes"][1:],
+    ]}
+    run_service.start_run(gone, "u1", trigger_type="app")
+    assert db.tables["execution_logs"][0]["trigger_label"] == "An app event"
+
+
+def test_runs_still_start_before_sql_009(db, monkeypatch):
+    real = Table.insert
+
+    def insert(self, row):
+        if "trigger_label" in row:
+            raise RuntimeError("Could not find the 'trigger_label' column of 'execution_logs'")
+        return real(self, row)
+
+    monkeypatch.setattr(Table, "insert", insert)
+    log = run_service.start_run(WORKFLOW, "u1")
+    assert log["status"] == "queued" and "trigger_label" not in log

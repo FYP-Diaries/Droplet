@@ -36,28 +36,14 @@ class Settings(BaseSettings):
     # Set to false to run the backend without its scheduler (tests, a second worker).
     SCHEDULER_ENABLED: bool = True
 
-    # OAuth & App Integrations
-    SLACK_CLIENT_ID: str = ""
-    SLACK_CLIENT_SECRET: str = ""
-    # 12 Dec demo: every user posts through this one Slack bot token (lead's choice).
-    SLACK_BOT_TOKEN: str = ""
+    # App sign-ins (client IDs and secrets) are read by services/connectors/signin.py,
+    # and the AI keys by services/ai_client.py, from this same backend/.env.
     # Signs the events Slack sends to /api/events/slack (Basic Information page of the Slack app).
     SLACK_SIGNING_SECRET: str = ""
-    GOOGLE_CLIENT_ID: str = ""
-    GOOGLE_CLIENT_SECRET: str = ""
-    # 16 Dec review: Drive and Sheets run as one developer Google account (lead's choice).
-    # Get it once with scripts/google_refresh_token.py (docs/google-setup.md).
-    GOOGLE_REFRESH_TOKEN: str = ""
-    NOTION_CLIENT_ID: str = ""
-    NOTION_API_KEY: str = ""
 
-    # Security & AI
+    # Security
     FERNET_SECRET_KEY: str = ""
-    OPENAI_API_KEY: str = ""
-    # AI Agent step (D-28): Groq first, Gemini Flash-Lite as the backup.
-    GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "openai/gpt-oss-20b"
-    GEMINI_API_KEY: str = ""
+    # Ollama, for the help-page embeddings (the assistant's own address is SLM_BASE_URL).
     OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
     # Retrieval (D-29): the help pages are embedded with this model, 1024 numbers each.
     EMBED_MODEL: str = "qwen3-embedding:0.6b"

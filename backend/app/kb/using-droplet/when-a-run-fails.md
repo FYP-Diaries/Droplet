@@ -8,7 +8,8 @@ If a step fails, Droplet stops the run and tells you which step it was, what wen
 
 1. Open **Run history** and click the run.
 2. Find the step marked as failed, and read **How to fix it**.
-3. Open the workflow, fix that step, and run it again.
+3. For a fuller answer in plain words, press **Explain this failure**. The Droplet assistant reads what went wrong and says what to do.
+4. Open the workflow, fix that step, and run it again.
 
 To have Droplet try a step again by itself, open the step and switch on **Try again if this step fails**. Pick how many times (up to three) and how long to wait. Droplet only tries again when trying could help, such as when an app didn't answer or asked to slow down. A wrong setting is never retried.
 

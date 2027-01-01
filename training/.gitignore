@@ -1,0 +1,8 @@
+# Drafts, the built files and the models stay on your computer.
+# gold.jsonl, test.jsonl, failures.jsonl, checked.jsonl and refusals.jsonl are committed:
+# they are the frozen dataset for the report.
+data/drafts.jsonl
+data/failures_todo.jsonl
+data/train.jsonl
+data/val.jsonl
+out/
